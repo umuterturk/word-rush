@@ -1,8 +1,14 @@
 export type WordLanguage = 'tr' | 'en';
 
+// English is disabled for the Turkish-first launch; flip VITE_ENABLE_ENGLISH to re-enable.
+// The ternary is a compile-time constant after Vite inlines import.meta.env, which lets
+// Rollup tree-shake the wordListEn.json chunk out of the production build entirely.
 const loaders: Record<WordLanguage, () => Promise<{ default: string[] }>> = {
   tr: () => import('./wordList.json'),
-  en: () => import('./wordListEn.json'),
+  en: () =>
+    import.meta.env.VITE_ENABLE_ENGLISH === 'true'
+      ? import('./wordListEn.json')
+      : Promise.reject(new Error('English word list is disabled in this build.')),
 };
 
 const wordArrays: Partial<Record<WordLanguage, readonly string[]>> = {};

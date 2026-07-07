@@ -4,6 +4,9 @@ import { translations, type Language, type Translations } from './translations';
 
 const STORAGE_KEY = 'word-rush:language';
 
+/** English is disabled for the Turkish-first launch; flip VITE_ENABLE_ENGLISH to re-enable. */
+export const ENGLISH_ENABLED = import.meta.env.VITE_ENABLE_ENGLISH === 'true';
+
 interface I18nContextValue {
   language: Language;
   setLanguage: (lang: Language) => void;
@@ -13,13 +16,15 @@ interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 function getStoredLanguage(): Language {
+  if (!ENGLISH_ENABLED) return 'tr';
+
   try {
     const stored = localStorage.getItem(STORAGE_KEY) as Language | null;
     if (stored === 'en' || stored === 'tr') return stored;
   } catch {
     // Ignore localStorage errors
   }
-  
+
   // Detect browser language
   const browserLang = navigator.language.toLowerCase();
   if (browserLang.startsWith('tr')) return 'tr';
@@ -34,6 +39,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   const setLanguage = (lang: Language) => {
+    if (!ENGLISH_ENABLED && lang === 'en') return;
     setLanguageState(lang);
     try {
       localStorage.setItem(STORAGE_KEY, lang);

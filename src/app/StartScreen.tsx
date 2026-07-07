@@ -3,7 +3,7 @@ import type { SoloDifficulty } from '../domain/types';
 import type { FriendEntry, LeaderboardEntry } from '../ports';
 import type { BadgeCounts } from '../domain/badges';
 import type { PlayerLifetimeStats } from '../domain/playerStats';
-import { useI18n } from '../i18n';
+import { ENGLISH_ENABLED, useI18n } from '../i18n';
 import { FriendsPage } from './FriendsPage';
 import { HomeHub } from './HomeHub';
 import { InstallBanner } from './InstallBanner';
@@ -132,7 +132,7 @@ export function StartScreen({
         >
           {isLoggedIn ? username : t.login}
         </button>
-        <LanguageSwitcher />
+        {ENGLISH_ENABLED && <LanguageSwitcher />}
       </div>
 
       <div className={`start-page${activePage === 'home' ? ' start-page--home' : ''}`}>
