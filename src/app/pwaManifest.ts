@@ -1,6 +1,6 @@
 /** Shared PWA manifest fields — keep vite.config and syncPwaMetadata in sync. */
 
-export const PWA_SITE_ORIGIN = 'https://umuterturk.github.io';
+export const PWA_SITE_ORIGIN = 'https://word-rush-b1a7d.firebaseapp.com';
 
 export function pwaScopePath(baseUrl = '/'): string {
   const base = baseUrl;
