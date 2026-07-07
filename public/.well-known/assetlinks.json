@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.yazyaz.app",
+      "package_name": "com.yumogames.yazyaz",
       "sha256_cert_fingerprints": [
         "B9:55:56:79:DB:FE:50:3F:89:D7:EA:97:81:D4:3C:92:37:84:35:7E:95:BA:56:AA:6C:BE:8E:13:DD:22:0D:57"
       ]

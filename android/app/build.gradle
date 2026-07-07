@@ -21,7 +21,7 @@ plugins {
 }
 
 def twaManifest = [
-    applicationId: 'com.yazyaz.app',
+    applicationId: 'com.yumogames.yazyaz',
     hostName: 'word-rush-b1a7d.firebaseapp.com', // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
     name: 'YazYaz', // The application name.
@@ -52,9 +52,9 @@ def twaManifest = [
 
 android {
     compileSdkVersion 36
-    namespace "com.yazyaz.app"
+    namespace "com.yumogames.yazyaz"
     defaultConfig {
-        applicationId "com.yazyaz.app"
+        applicationId "com.yumogames.yazyaz"
         minSdkVersion 21
         targetSdkVersion 35
         versionCode 1

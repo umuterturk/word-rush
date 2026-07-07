@@ -1,4 +1,4 @@
-package com.yazyaz.app;
+package com.yumogames.yazyaz;
 
 
 
