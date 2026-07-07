@@ -3,8 +3,10 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "TODO_ANDROID_PACKAGE_NAME",
-      "sha256_cert_fingerprints": ["TODO_SHA256_CERT_FINGERPRINT"]
+      "package_name": "com.yazyaz.app",
+      "sha256_cert_fingerprints": [
+        "B9:55:56:79:DB:FE:50:3F:89:D7:EA:97:81:D4:3C:92:37:84:35:7E:95:BA:56:AA:6C:BE:8E:13:DD:22:0D:57"
+      ]
     }
   }
 ]
