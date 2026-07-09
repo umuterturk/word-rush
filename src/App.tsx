@@ -9,6 +9,8 @@ import { FirebaseAnalyticsAdapter } from './adapters/FirebaseAnalyticsAdapter';
 import { NoopAnalyticsAdapter } from './adapters/NoopAnalyticsAdapter';
 import { FirebaseFriendsAdapter } from './adapters/FirebaseFriendsAdapter';
 import { NoopFriendsAdapter } from './adapters/NoopFriendsAdapter';
+import { FirebaseWordReportAdapter } from './adapters/FirebaseWordReportAdapter';
+import { NoopWordReportAdapter } from './adapters/NoopWordReportAdapter';
 import { isFirebaseConfigured } from './firebase/config';
 import type { SoloDifficulty } from './domain/types';
 import {
@@ -60,6 +62,7 @@ const multiplayer = firebaseReady ? new FirebaseMultiplayerAdapter() : new NoopM
 const leaderboard = firebaseReady ? new FirebaseLeaderboardAdapter() : new NoopLeaderboardAdapter();
 const analytics = firebaseReady ? new FirebaseAnalyticsAdapter() : new NoopAnalyticsAdapter();
 const friends = firebaseReady ? new FirebaseFriendsAdapter() : new NoopFriendsAdapter();
+const wordReport = firebaseReady ? new FirebaseWordReportAdapter() : new NoopWordReportAdapter();
 
 type AppMode = 'solo' | 'multiplayer';
 type LobbyMode = 'quick' | 'create' | 'join';
@@ -1036,6 +1039,9 @@ export default function App() {
           onBadgesEarned={handleBadgesEarned}
           sessionBadges={sessionBadges}
           lifetimeBadgeBefore={badges}
+          onReportWord={word => {
+            void wordReport.reportWord(word, gameState.language ?? 'tr');
+          }}
           endOverlay={
             mpMatchEnded ? (
               <MultiplayerEndOverlay

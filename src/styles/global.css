@@ -4458,6 +4458,49 @@ button {
   flex-wrap: wrap;
 }
 
+.report-word-btn {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.report-word-btn:hover,
+.report-word-btn:focus-visible {
+  color: rgba(239, 154, 154, 0.85);
+  background: rgba(239, 154, 154, 0.1);
+}
+
+.report-word-btn:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.report-word-btn:disabled {
+  cursor: default;
+}
+
+.report-word-btn--done {
+  color: #81c784;
+  background: rgba(129, 199, 132, 0.12);
+}
+
+.report-word-btn__icon {
+  width: 16px;
+  height: 16px;
+}
+
 .target-word-letter {
   display: inline-flex;
   align-items: center;

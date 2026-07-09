@@ -5,7 +5,7 @@ import type { ClockPort, LeaderboardEntry } from '../ports';
 import { useI18n } from '../i18n';
 import { getPlayerWordDuration, formatDoubleBonusMultiplierLabel, findHintCellId, getCellById, isCorrectNextLetter, computeWordPoints, buildVictoryAlphabetGrid } from '../domain/gridUtils';
 import { createSeededRng } from '../domain/seededRng';
-import { upperByLanguage } from '../domain/turkishText';
+import { upperByLanguage, upperWordByLanguage } from '../domain/turkishText';
 import {
   badgeIdFromBonus,
   EMPTY_BADGE_COUNTS,
@@ -57,6 +57,17 @@ interface Props {
   onBadgesEarned?: (ids: BadgeId[]) => void;
   sessionBadges?: BadgeCounts;
   lifetimeBadgeBefore?: BadgeCounts;
+  onReportWord?: (word: string) => void;
+}
+
+function ReportIcon() {
+  return (
+    <svg className="report-word-btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="11.1" y="6.6" width="1.8" height="7" rx="0.9" fill="currentColor" />
+      <circle cx="12" cy="16.4" r="1.05" fill="currentColor" />
+    </svg>
+  );
 }
 
 function formatTime(ms: number): string {
@@ -480,6 +491,7 @@ export function GameScreen({
   onBadgesEarned,
   sessionBadges = EMPTY_BADGE_COUNTS,
   lifetimeBadgeBefore = EMPTY_BADGE_COUNTS,
+  onReportWord,
 }: Props) {
   const { t, language } = useI18n();
   // Board content (tile letters, target word) must follow the MATCH's language,
@@ -544,6 +556,8 @@ export function GameScreen({
   const [hintCellId, setHintCellId] = useState<string | null>(null);
   const [isShuffling, setIsShuffling] = useState(false);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
+  const [showReportConfirm, setShowReportConfirm] = useState(false);
+  const [reportedWord, setReportedWord] = useState<string | null>(null);
   const [celebrationPhase, setCelebrationPhase] = useState<'idle' | 'wait' | 'celebrate'>('idle');
   const [celebrationGrid, setCelebrationGrid] = useState<ReturnType<typeof buildVictoryAlphabetGrid> | null>(null);
   const [showVictoryPopup, setShowVictoryPopup] = useState(false);
@@ -1315,8 +1329,59 @@ export function GameScreen({
             {language === 'tr' ? 'DAHA FAZLA KELİME YOK' : 'NO MORE WORDS'}
           </span>
         )}
+        {targetWord && !isSoloVictory && onReportWord && (
+          <button
+            type="button"
+            className={`report-word-btn${reportedWord === targetWord ? ' report-word-btn--done' : ''}`}
+            onClick={() => setShowReportConfirm(true)}
+            disabled={reportedWord === targetWord}
+            title={reportedWord === targetWord ? t.reportWordDone : t.reportWord}
+            aria-label={reportedWord === targetWord ? t.reportWordDone : t.reportWordAria}
+          >
+            <ReportIcon />
+          </button>
+        )}
       </div>
       </>
+      )}
+
+      {showReportConfirm && targetWord && (
+        <div className="confirm-overlay" onClick={() => setShowReportConfirm(false)}>
+          <div
+            className="confirm-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-confirm-title"
+            onClick={e => e.stopPropagation()}
+          >
+            <h2 id="report-confirm-title" className="confirm-title">
+              {t.reportWordConfirmTitle}
+            </h2>
+            <p className="confirm-message">
+              {t.reportWordConfirmMessage.replace('{word}', upperWordByLanguage(targetWord, gameLanguage))}
+            </p>
+            <div className="confirm-actions">
+              <button
+                type="button"
+                className="confirm-btn confirm-btn--danger"
+                onClick={() => {
+                  onReportWord?.(targetWord);
+                  setReportedWord(targetWord);
+                  setShowReportConfirm(false);
+                }}
+              >
+                {t.reportWordConfirmYes}
+              </button>
+              <button
+                type="button"
+                className="confirm-btn confirm-btn--secondary"
+                onClick={() => setShowReportConfirm(false)}
+              >
+                {t.reportWordConfirmNo}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Grid arena container with timer */}
