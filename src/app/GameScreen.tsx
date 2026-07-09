@@ -78,8 +78,13 @@ function formatTime(ms: number): string {
 }
 
 const TURKISH_VOWELS = new Set(['a', 'e', 'ı', 'i', 'o', 'ö', 'u', 'ü']);
-const VOWEL_COLORS = ['#ffd54f', '#ffb74d', '#fff176'];
-const CONSONANT_COLORS = ['#4fc3f7', '#4dd0e1', '#81c784', '#ce93d8', '#80cbc4'];
+// Candy Crush-style palette: bold, saturated candy colors instead of soft pastels.
+// Shades stay close in brightness to their base color — just a touch richer,
+// not dark — so the tile gradient reads as glossy rather than shadowed.
+const VOWEL_COLORS = ['#ff5c4d', '#ffa726', '#ffe033'];
+const VOWEL_SHADES = ['#ff2e1f', '#ff8800', '#ffc400'];
+const CONSONANT_COLORS = ['#42a5f5', '#26c6da', '#4caf50', '#ba68c8', '#ff4f9c'];
+const CONSONANT_SHADES = ['#1e88e5', '#00acc1', '#2fa84f', '#9c4dcc', '#e0397d'];
 
 function tileColor(letter: string): string {
   const ch = Array.from(letter)[0] ?? '';
@@ -88,6 +93,16 @@ function tileColor(letter: string): string {
     return VOWEL_COLORS[code % VOWEL_COLORS.length];
   }
   return CONSONANT_COLORS[code % CONSONANT_COLORS.length];
+}
+
+/** Deeper companion shade of `tileColor`, for a two-tone candy gradient like the app icon's tiles. */
+function tileShade(letter: string): string {
+  const ch = Array.from(letter)[0] ?? '';
+  const code = ch.charCodeAt(0);
+  if (TURKISH_VOWELS.has(ch)) {
+    return VOWEL_SHADES[code % VOWEL_SHADES.length];
+  }
+  return CONSONANT_SHADES[code % CONSONANT_SHADES.length];
 }
 
 /** Isolated letter node — immune to WebView auto-translate rewriting İ → "ben". */
@@ -111,7 +126,7 @@ const CONFETTI_COLORS = ['#ffd54f', '#81c784', '#ce93d8', '#4fc3f7', '#ff8a65', 
 const WORD_COMPLETE_FX_MS = 2000;
 const SCORE_COUNT_MS = 500;
 const HUD_FX_HIDE_DELAY_MS = 1400;
-const TAP_OK_MS = 150;
+const TAP_OK_MS = 420;
 
 interface BonusCallout {
   kind: 'fast' | 'streak' | 'double';
@@ -125,6 +140,16 @@ interface BonusLabels {
   doubleBonusActive: string;
 }
 
+interface ExplodingTile {
+  id: string;
+  leftPct: number;
+  topPct: number;
+  widthPct: number;
+  heightPct: number;
+  letter: string;
+  color: string;
+}
+
 interface WordCompleteFx {
   runId: number;
   scoreBefore: number;
@@ -133,13 +158,8 @@ interface WordCompleteFx {
   /** Times this streak tier was earned in the current match (including this pop). */
   streakSessionCount: number;
   bonusCallouts: BonusCallout[];
-  hasBurst: boolean;
-  leftPct: number;
-  topPct: number;
-  widthPct: number;
-  heightPct: number;
-  letter: string;
-  color: string;
+  /** Tiles that formed the word, in tap order, for the per-tile explosion effect. */
+  tiles: ExplodingTile[];
   bigBurst: boolean;
 }
 
@@ -433,38 +453,68 @@ function WordStreakBadge({
   );
 }
 
-function WordCompleteBurst({ fx, language }: { fx: WordCompleteFx; language: 'tr' | 'en' }) {
-  const particleCount = fx.bigBurst ? 8 : 4;
-  const ringScale = fx.bigBurst ? 2.8 : 2.0;
+function TileExplosion({
+  tile,
+  delayMs,
+  big,
+  language,
+}: {
+  tile: ExplodingTile;
+  delayMs: number;
+  big: boolean;
+  language: 'tr' | 'en';
+}) {
+  const particleCount = big ? 14 : 9;
+  const ringScale = big ? 3.6 : 2.8;
+  const particleDist = big ? 72 : 52;
   return (
     <div
-      className={`word-complete-burst${fx.bigBurst ? ' word-complete-burst--big' : ''}`}
+      className={`word-complete-burst${big ? ' word-complete-burst--big' : ''}`}
       style={{
-        left: `${fx.leftPct + fx.widthPct / 2}%`,
-        top: `${fx.topPct + fx.heightPct / 2}%`,
-        '--burst-size': `${fx.widthPct}%`,
+        left: `${tile.leftPct + tile.widthPct / 2}%`,
+        top: `${tile.topPct + tile.heightPct / 2}%`,
+        '--burst-size': `${tile.widthPct}%`,
         '--ring-scale': ringScale,
+        '--particle-dist': `${particleDist}px`,
+        '--explode-delay': `${delayMs}ms`,
       } as React.CSSProperties}
       aria-hidden="true"
     >
+      <span className="word-complete-burst__flash" style={{ background: tile.color }} />
       <span
         className="word-complete-burst__bubble"
-        style={{ background: fx.color }}
+        style={{ background: tile.color }}
       >
-        <LetterGlyph letter={fx.letter} language={language} />
+        <LetterGlyph letter={tile.letter} language={language} />
       </span>
-      <span className="word-complete-burst__ring" style={{ borderColor: fx.color }} />
+      <span className="word-complete-burst__ring" style={{ borderColor: tile.color }} />
       {Array.from({ length: particleCount }, (_, i) => (
         <span
           key={i}
           className="word-complete-burst__particle"
           style={{
             '--angle': `${(360 / particleCount) * i}deg`,
-            background: fx.color,
+            background: tile.color,
           } as React.CSSProperties}
         />
       ))}
     </div>
+  );
+}
+
+function WordCompleteBurst({ fx, language }: { fx: WordCompleteFx; language: 'tr' | 'en' }) {
+  return (
+    <>
+      {fx.tiles.map((tile, i) => (
+        <TileExplosion
+          key={tile.id}
+          tile={tile}
+          delayMs={i * 22}
+          big={fx.bigBurst}
+          language={language}
+        />
+      ))}
+    </>
   );
 }
 
@@ -555,6 +605,11 @@ export function GameScreen({
   const [tapOkTileId, setTapOkTileId] = useState<string | null>(null);
   const [hintCellId, setHintCellId] = useState<string | null>(null);
   const [isShuffling, setIsShuffling] = useState(false);
+  const [spawnTopOverrides, setSpawnTopOverrides] = useState<Map<string, number>>(new Map());
+  // Maps tile id -> how many tiles are stacked above it, only while its landing bounce is
+  // playing. Fake "weight" for the bounce: more tiles resting on top => bigger impact.
+  const [landingBounceInfo, setLandingBounceInfo] = useState<Map<string, number>>(new Map());
+  const knownTileIdsRef = useRef<Set<string> | null>(null);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
   const [showReportConfirm, setShowReportConfirm] = useState(false);
   const [reportedWord, setReportedWord] = useState<string | null>(null);
@@ -576,6 +631,98 @@ export function GameScreen({
   const prevDoubleBonusStreakRef = useRef(0);
   const [doubleChipFlash, setDoubleChipFlash] = useState(false);
   const [streakChipPop, setStreakChipPop] = useState(false);
+
+  // Refilled tiles land directly on their final row with no prior DOM state to
+  // transition from, so they'd otherwise pop in instantly instead of falling
+  // in like the tiles collapsing down around them. Give freshly-spawned tiles
+  // a one-frame "parked above the board" position, then flip them to their
+  // real slot so the existing `top` transition animates the drop.
+  useEffect(() => {
+    if (!player) return;
+    const currentIds = new Set<string>();
+    for (const col of player.columns) {
+      for (const cell of col) currentIds.add(cell.id);
+    }
+
+    const known = knownTileIdsRef.current;
+    knownTileIdsRef.current = currentIds;
+    if (known === null) return;
+
+    const spawns: { id: string; topPct: number }[] = [];
+    for (const col of player.columns) {
+      let newCount = 0;
+      while (newCount < col.length && !known.has(col[col.length - 1 - newCount].id)) {
+        newCount++;
+      }
+      for (let i = 0; i < newCount; i++) {
+        const rowFromBottom = col.length - newCount + i;
+        const rowFromTop = gridRows - 1 - rowFromBottom;
+        spawns.push({ id: col[rowFromBottom].id, topPct: (rowFromTop - newCount) * rowPct });
+      }
+    }
+
+    // Skip the drop-in treatment on a full board reset (new match) — only
+    // apply it for incremental refills after a word is cleared.
+    if (spawns.length === 0 || spawns.length >= known.size) return;
+
+    setSpawnTopOverrides(prev => {
+      const next = new Map(prev);
+      for (const spawn of spawns) next.set(spawn.id, spawn.topPct);
+      return next;
+    });
+
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setSpawnTopOverrides(prev => {
+          if (prev.size === 0) return prev;
+          const next = new Map(prev);
+          for (const spawn of spawns) next.delete(spawn.id);
+          return next;
+        });
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      // If another refill interrupts us before the flip fires, don't leave
+      // these tiles stuck at their spawn position forever.
+      setSpawnTopOverrides(prev => {
+        let changed = false;
+        const next = new Map(prev);
+        for (const spawn of spawns) {
+          if (next.delete(spawn.id)) changed = true;
+        }
+        return changed ? next : prev;
+      });
+    };
+  }, [player, gridRows, rowPct]);
+
+  // Trigger the landing squash-bounce off the browser's own `transitionend`
+  // event instead of guessing the CSS transition's timing in JS — covers
+  // both survivors collapsing into a gap and freshly-spawned tiles falling
+  // in, and can't drift out of sync with the actual `top` transition. `weight`
+  // (tiles currently stacked above this one) is captured from the render that
+  // owns the listener, so it's always this specific tile's own value, never a
+  // shared per-column number.
+  const handleTileLanded = useCallback((id: string, weight: number, e: React.TransitionEvent<HTMLButtonElement>) => {
+    if (e.propertyName !== 'top') return;
+    setLandingBounceInfo(prev => (prev.has(id) ? prev : new Map(prev).set(id, weight)));
+  }, []);
+
+  // Clear the bounce class on the animation's own end event (not a JS timer)
+  // so it can never be cut off mid-wobble by drifting out of sync with the
+  // class actually being applied — that mismatch was causing a visible
+  // second "correction" snap right after the bounce.
+  const handleTileBounceEnd = useCallback((id: string, e: React.AnimationEvent<HTMLButtonElement>) => {
+    if (e.animationName !== 'tile-land-bounce') return;
+    setLandingBounceInfo(prev => {
+      if (!prev.has(id)) return prev;
+      const next = new Map(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
 
   const isSoloVictory = !isMultiplayer && gameState.soloVictoryPending === true;
   const isCelebrating = celebrationPhase === 'celebrate';
@@ -630,7 +777,6 @@ export function GameScreen({
       targetWord
     ) {
       prevFormedRef.current = formedWord;
-      const lastTileId = selectedIds[selectedIds.length - 1];
       const submittedAt = clock.now();
       const breakdown = computeWordPoints({
         word: targetWord,
@@ -644,10 +790,20 @@ export function GameScreen({
       });
       const elapsedMs = Math.max(0, submittedAt - player.wordStartedAt);
       const nextStreak = (player.wordStreak ?? 0) + 1;
-      const pos = lastTileId
-        ? getTilePositionPct(player.columns, lastTileId, gridRows, gridCols)
-        : null;
-      const lastCell = lastTileId ? getCellById(player.columns, lastTileId) : null;
+      const explodingTiles: ExplodingTile[] = selectedIds.flatMap(tileId => {
+        const cellPos = getTilePositionPct(player.columns, tileId, gridRows, gridCols);
+        const cell = getCellById(player.columns, tileId);
+        if (!cellPos || !cell) return [];
+        return [{
+          id: tileId,
+          leftPct: cellPos.leftPct,
+          topPct: cellPos.topPct,
+          widthPct: cellPos.widthPct,
+          heightPct: cellPos.heightPct,
+          letter: cell.letter,
+          color: tileColor(cell.letter),
+        }];
+      });
       const scoreBefore = player.score;
       wordCompleteFxRunRef.current += 1;
       const bonusCallouts = buildBonusCallouts(
@@ -669,39 +825,16 @@ export function GameScreen({
           ? (sessionBadges[badgeIdFromBonus('streak', nextStreak)] ?? 0) + 1
           : 0;
       onBadgesEarned?.(earnedBadgeIds);
-      const fxBase = {
+      setWordCompleteFx({
         runId: wordCompleteFxRunRef.current,
         scoreBefore,
         total: breakdown.total,
         streak: nextStreak,
         streakSessionCount,
         bonusCallouts,
-      };
-      if (pos && lastCell) {
-        setWordCompleteFx({
-          ...fxBase,
-          hasBurst: true,
-          leftPct: pos.leftPct,
-          topPct: pos.topPct,
-          widthPct: pos.widthPct,
-          heightPct: pos.heightPct,
-          letter: lastCell.letter,
-          color: tileColor(lastCell.letter),
-          bigBurst: breakdown.total >= 7,
-        });
-      } else {
-        setWordCompleteFx({
-          ...fxBase,
-          hasBurst: false,
-          leftPct: 0,
-          topPct: 0,
-          widthPct: 0,
-          heightPct: 0,
-          letter: '',
-          color: '',
-          bigBurst: false,
-        });
-      }
+        tiles: explodingTiles,
+        bigBurst: breakdown.total >= 7,
+      });
       setSubmitFeedback('valid');
       if (nextStreak >= 7) {
         navigator.vibrate?.([15, 40, 15, 40, 50]);
@@ -983,13 +1116,7 @@ export function GameScreen({
             ? (sessionBadges[badgeIdFromBonus('streak', streak)] ?? 0) + 1
             : 0,
         bonusCallouts: callouts,
-        hasBurst: false,
-        leftPct: 0,
-        topPct: 0,
-        widthPct: 0,
-        heightPct: 0,
-        letter: '',
-        color: '',
+        tiles: [],
         bigBurst: false,
       });
       window.setTimeout(() => {
@@ -1461,10 +1588,13 @@ export function GameScreen({
                       top: `${rowFromTop * rowPct}%`,
                       width: `${colPct}%`,
                       height: `${rowPct}%`,
-                      background: tileColor(cell.letter),
+                      '--tile-c1': tileColor(cell.letter),
+                      '--tile-c2': tileShade(cell.letter),
+                      '--tile-glow': tileColor(cell.letter),
                       '--celebration-delay': `${delay}ms`,
                     } as React.CSSProperties}
                   >
+                    <span className="grid-tile__shine" aria-hidden="true" />
                     <LetterGlyph letter={cell.letter} language={gameLanguage} />
                   </div>
                 );
@@ -1474,20 +1604,33 @@ export function GameScreen({
           col.map((cell, rowFromBottom) => {
             const rowFromTop = gridRows - 1 - rowFromBottom;
             const isSelected = selectedSet.has(cell.id);
+            const spawnTop = spawnTopOverrides.get(cell.id);
+            const topPct = spawnTop !== undefined ? spawnTop : rowFromTop * rowPct;
+            // Fake "weight": how many tiles are currently stacked above this exact
+            // one in its own column — computed fresh per tile, not shared across
+            // the column, so two tiles landing together can bounce differently.
+            const stackWeight = col.length - 1 - rowFromBottom;
+            const landingWeight = landingBounceInfo.get(cell.id);
             return (
               <button
                 key={cell.id}
-                className={`grid-tile grid-tile--landed${isSelected ? ' grid-tile--selected' : ''}${errorTileId === cell.id ? ' grid-tile--error' : ''}${hintCellId === cell.id ? ' grid-tile--hint' : ''}${tapOkTileId === cell.id ? ' grid-tile--tap-ok' : ''}`}
+                className={`grid-tile grid-tile--landed${isSelected ? ' grid-tile--selected' : ''}${errorTileId === cell.id ? ' grid-tile--error' : ''}${hintCellId === cell.id ? ' grid-tile--hint' : ''}${tapOkTileId === cell.id ? ' grid-tile--tap-ok' : ''}${landingWeight !== undefined ? ' grid-tile--landing-bounce' : ''}`}
                 style={{
                   left: `${colIdx * colPct}%`,
-                  top: `${rowFromTop * rowPct}%`,
+                  top: `${topPct}%`,
                   width: `${colPct}%`,
                   height: `${rowPct}%`,
-                  background: tileColor(cell.letter),
-                }}
+                  '--tile-c1': tileColor(cell.letter),
+                  '--tile-c2': tileShade(cell.letter),
+                  '--tile-glow': tileColor(cell.letter),
+                  '--stack-weight': landingWeight ?? 0,
+                } as React.CSSProperties}
                 onPointerDown={isMatchEnded ? undefined : e => handleTapTile(cell.id, e)}
+                onTransitionEnd={e => handleTileLanded(cell.id, stackWeight, e)}
+                onAnimationEnd={e => handleTileBounceEnd(cell.id, e)}
                 {...TILE_BUTTON_ATTRS}
               >
+                <span className="grid-tile__shine" aria-hidden="true" />
                 <LetterGlyph letter={cell.letter} language={gameLanguage} />
                 {hintCellId === cell.id && (
                   <span className="grid-tile__hint-badge">{t.hintBadge}</span>
@@ -1497,7 +1640,7 @@ export function GameScreen({
           }),
         )}
 
-        {wordCompleteFx?.hasBurst && (
+        {wordCompleteFx && wordCompleteFx.tiles.length > 0 && (
           <WordCompleteBurst key={wordCompleteFx.runId} fx={wordCompleteFx} language={gameLanguage} />
         )}
       </div>

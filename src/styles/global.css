@@ -3965,8 +3965,8 @@ button {
   max-width: min(72vw, 260px);
   pointer-events: none;
   transform: translateX(-50%);
-  animation: hud-float-in 0.45s cubic-bezier(0.22, 1.35, 0.36, 1) both,
-    hud-float-drift 2s ease-in-out 0.45s infinite;
+  animation: hud-float-in 0.68s cubic-bezier(0.22, 1, 0.36, 1) both,
+    hud-float-drift 2s ease-in-out 0.68s infinite;
 }
 
 .hud-floating-badges--hidden {
@@ -3982,7 +3982,7 @@ button {
   color: #ffd54f;
   letter-spacing: 0.5px;
   text-shadow: 0 0 10px rgba(255, 213, 79, 0.5);
-  animation: hud-bonus-pop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation: hud-bonus-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .word-streak-badge--float {
@@ -3990,15 +3990,14 @@ button {
   padding: 3px 8px;
 }
 
+/* Jelly flight: stretches tall while rising, squashes on landing, then wobbles to rest. */
 @keyframes hud-float-in {
-  0% {
-    opacity: 0;
-    transform: translateX(-50%) translateY(8px) scale(0.82);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
+  0%   { opacity: 0; transform: translateX(-50%) translateY(18px) scale(0.7, 0.55); }
+  40%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(0.92, 1.28); }
+  60%  { transform: translateX(-50%) translateY(2px) scale(1.14, 0.86); }
+  78%  { transform: translateX(-50%) translateY(-1.5px) scale(0.95, 1.07); }
+  92%  { transform: translateX(-50%) translateY(0.5px) scale(1.02, 0.98); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1, 1); }
 }
 
 @keyframes hud-float-drift {
@@ -4032,7 +4031,7 @@ button {
   text-transform: uppercase;
   white-space: nowrap;
   line-height: 1.1;
-  animation: hud-bonus-pop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation: hud-bonus-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hud-bonus-callout__label {
@@ -4070,12 +4069,12 @@ button {
 
 .hud-bonus-callout--tier-3 {
   font-size: clamp(10px, 3vw, 12px);
-  animation: hud-bonus-pop-strong 0.5s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+  animation: hud-bonus-pop-strong 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hud-bonus-callout--tier-4 {
   font-size: clamp(11px, 3.2vw, 13px);
-  animation: hud-bonus-pop-strong 0.55s cubic-bezier(0.22, 1.45, 0.36, 1) both;
+  animation: hud-bonus-pop-strong 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hud-bonus-callout--fast.hud-bonus-callout--tier-3,
@@ -4089,29 +4088,19 @@ button {
 }
 
 @keyframes hud-bonus-pop {
-  0% {
-    transform: scale(0.7) translateY(4px);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1) translateY(0);
-    opacity: 1;
-  }
+  0%   { transform: scale(0.55, 0.4) translateY(10px); opacity: 0; }
+  40%  { transform: scale(0.85, 1.25) translateY(-3px); opacity: 1; }
+  62%  { transform: scale(1.15, 0.85) translateY(1px); }
+  80%  { transform: scale(0.96, 1.06) translateY(-0.5px); }
+  100% { transform: scale(1, 1) translateY(0); opacity: 1; }
 }
 
 @keyframes hud-bonus-pop-strong {
-  0% {
-    transform: scale(0.65) translateY(6px);
-    opacity: 0;
-  }
-  40% {
-    transform: scale(1.12) translateY(-1px);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1) translateY(0);
-    opacity: 1;
-  }
+  0%   { transform: scale(0.5, 0.32) translateY(12px); opacity: 0; }
+  38%  { transform: scale(0.88, 1.32) translateY(-4px); opacity: 1; }
+  58%  { transform: scale(1.22, 0.8) translateY(1.5px); }
+  78%  { transform: scale(0.94, 1.09) translateY(-0.5px); }
+  100% { transform: scale(1, 1) translateY(0); opacity: 1; }
 }
 
 .hud-label {
@@ -4631,6 +4620,22 @@ button {
   transform: translate(-50%, -50%);
 }
 
+.word-complete-burst__flash {
+  position: absolute;
+  width: var(--burst-size, 18%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  filter: blur(3px);
+  animation: word-complete-flash 0.18s ease-out var(--explode-delay, 0ms) both;
+}
+
+@keyframes word-complete-flash {
+  0%   { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+
 .word-complete-burst__bubble {
   position: absolute;
   width: var(--burst-size, 18%);
@@ -4644,7 +4649,14 @@ button {
   color: #0b0b18;
   transform: translate(-50%, -50%);
   transform-origin: center;
-  animation: burst-bubble 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+  animation: word-complete-pop 0.22s cubic-bezier(0.36, 0.07, 0.19, 0.97) var(--explode-delay, 0ms) both;
+}
+
+@keyframes word-complete-pop {
+  0%   { transform: translate(-50%, -50%) scale(1);    opacity: 1; }
+  30%  { transform: translate(-50%, -50%) scale(1.7);  opacity: 1; }
+  60%  { transform: translate(-50%, -50%) scale(1.05); opacity: 0.8; }
+  100% { transform: translate(-50%, -50%) scale(0);    opacity: 0; }
 }
 
 .word-complete-burst__ring {
@@ -4655,27 +4667,27 @@ button {
   border: 3px solid;
   transform: translate(-50%, -50%);
   transform-origin: center;
-  animation: word-complete-ring 0.45s ease-out forwards;
+  animation: word-complete-ring 0.3s ease-out var(--explode-delay, 0ms) both;
 }
 
 .word-complete-burst--big .word-complete-burst__ring {
-  animation-duration: 0.55s;
+  animation-duration: 0.4s;
 }
 
 @keyframes word-complete-ring {
-  0%   { transform: translate(-50%, -50%) scale(0.8); opacity: 0.9; }
+  0%   { transform: translate(-50%, -50%) scale(0.7); opacity: 0.95; }
   100% { transform: translate(-50%, -50%) scale(var(--ring-scale, 2.4)); opacity: 0; }
 }
 
 .word-complete-burst__particle {
   position: absolute;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  top: -3px;
-  left: -3px;
-  transform-origin: 3px 3px;
-  animation: burst-particle 0.45s ease-out forwards;
+  top: -3.5px;
+  left: -3.5px;
+  transform-origin: 3.5px 3.5px;
+  animation: burst-particle 0.32s ease-out var(--explode-delay, 0ms) both;
   rotate: var(--angle);
 }
 
@@ -5244,7 +5256,14 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+  background-color: var(--tile-c1, #4fc3f7);
+  background-image:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, 0.06) 100%),
+    linear-gradient(135deg, var(--tile-c1, #4fc3f7) 0%, var(--tile-c2, #0288d1) 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.65),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.16),
+    0 0 16px 2px color-mix(in srgb, var(--tile-glow, transparent) 55%, transparent);
   /* sub-pixel padding so adjacent tiles have a thin gap */
   padding: 2px;
   /* CSS transition for landed cells collapsing downward */
@@ -5256,6 +5275,18 @@ button {
   overflow: hidden;
 }
 
+.grid-tile__shine {
+  position: absolute;
+  top: 7%;
+  left: 12%;
+  width: 55%;
+  height: 38%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 35% 30%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.35) 45%, transparent 75%);
+  transform: rotate(-15deg);
+  pointer-events: none;
+}
+
 .letter-glyph {
   font-family: 'Noto Sans', system-ui, sans-serif;
   font-weight: 900;
@@ -5265,9 +5296,14 @@ button {
   pointer-events: none;
 }
 
+.grid-tile .letter-glyph {
+  position: relative;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45), 0 -1px 1px rgba(0, 0, 0, 0.22);
+}
+
 .grid-tile:active {
-  opacity: 0.85;
-  transform: scale(0.9);
+  opacity: 0.92;
+  transform: scale(1.14, 0.82);
 }
 
 .grid-tile--falling {
@@ -5276,7 +5312,7 @@ button {
 }
 
 .grid-tile--landed {
-  transition: top 0.15s ease-out, box-shadow 0.15s ease, filter 0.15s ease;
+  transition: top 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s, box-shadow 0.15s ease, filter 0.15s ease, transform 0.1s ease-out;
 }
 
 .grid-tile--selected {
@@ -5320,16 +5356,38 @@ button {
 }
 
 .grid-tile--tap-ok {
-  animation: tile-tap-ok 0.15s ease-out;
+  animation: tile-tap-ok 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
   outline: 2px solid rgba(129, 199, 132, 0.85);
   outline-offset: 1px;
   z-index: 2;
 }
 
+/* Squash-and-stretch jelly wobble, like a finger poking into a gumdrop. */
 @keyframes tile-tap-ok {
-  0% { transform: scale(0.92); }
-  60% { transform: scale(1.08); }
-  100% { transform: scale(1); }
+  0%   { transform: scale(0.8, 1.22); }
+  15%  { transform: scale(1.22, 0.8); }
+  32%  { transform: scale(0.9, 1.12); }
+  50%  { transform: scale(1.08, 0.94); }
+  68%  { transform: scale(0.97, 1.04); }
+  84%  { transform: scale(1.02, 0.99); }
+  100% { transform: scale(1, 1); }
+}
+
+.grid-tile--landing-bounce {
+  animation: tile-land-bounce 0.32s ease-out;
+  z-index: 1;
+  /* Fake weight: scales with how many tiles are stacked on top of this exact
+     tile, so two tiles landing in the same refill can bounce differently.
+     Clamped so a tall stack never gets cartoonish. */
+  --bounce-amt: clamp(0.03, calc(0.03 + var(--stack-weight, 0) * 0.02), 0.13);
+}
+
+/* Light impact squash when a falling tile hits its resting row, then settles. */
+@keyframes tile-land-bounce {
+  0%   { transform: scale(1, 1); }
+  25%  { transform: scale(calc(1 + var(--bounce-amt, 0.06)), calc(1 - var(--bounce-amt, 0.06))); }
+  55%  { transform: scale(calc(1 - var(--bounce-amt, 0.06) * 0.55), calc(1 + var(--bounce-amt, 0.06) * 0.55)); }
+  100% { transform: scale(1, 1); }
 }
 
 @keyframes tile-shake {
@@ -5676,9 +5734,9 @@ button {
 }
 
 @keyframes burst-particle {
-  0%   { transform: translateX(0px)  scale(1);   opacity: 1; }
+  0%   { transform: translateX(0px) scale(1);   opacity: 1; }
   60%  { opacity: 1; }
-  100% { transform: translateX(36px) scale(0.3); opacity: 0; }
+  100% { transform: translateX(var(--particle-dist, 36px)) scale(0.25); opacity: 0; }
 }
 
 /* ─── Buffer Panel ───────────────────────────────────────────────────────── */
