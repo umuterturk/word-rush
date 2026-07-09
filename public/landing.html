@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>YazYaz — Türkçe Kelime Oyunu</title>
+<meta name="description" content="Düşen harfleri yakala, saniyeler içinde Türkçe kelimeler kur. Solo modda rekorunu kır ya da arkadaşınla 1v1 düelloya çık. Ücretsiz, reklamsız." />
+<meta property="og:title" content="YazYaz — Türkçe Kelime Oyunu" />
+<meta property="og:description" content="Harfler yağıyor, zaman daralıyor! Türkçe kelime yaz, hızlı olan kazanır." />
+<meta property="og:image" content="/hero-banner.jpg" />
+<meta property="og:type" content="website" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+  :root {
+    --bg: #0b0b18;
+    --bg-elev: #14142a;
+    --card: #191934;
+    --text: #f5f5fa;
+    --text-dim: #9d9db3;
+    --yellow: #ffc93c;
+    --orange: #ff9f43;
+    --teal: #4fd1c5;
+    --blue: #4da3ff;
+    --purple: #a06bff;
+    --coral: #ff5c7a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    padding: 56px 0 48px;
+    text-align: center;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(160, 107, 255, 0.25), transparent),
+      linear-gradient(180deg, rgba(11,11,24,0.65) 0%, rgba(11,11,24,0.92) 60%, var(--bg) 100%),
+      url('/hero-banner.jpg');
+    background-size: cover;
+    background-position: center 30%;
+  }
+  .logo-mark {
+    width: 96px;
+    height: 96px;
+    border-radius: 24px;
+    margin: 0 auto 20px;
+    box-shadow: 0 12px 40px rgba(255, 159, 67, 0.35), 0 0 0 1px rgba(255,255,255,0.08);
+  }
+  .wordmark {
+    font-size: clamp(2.6rem, 11vw, 4.2rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+    line-height: 1;
+    background: linear-gradient(90deg, var(--yellow), var(--teal) 60%, var(--blue));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tagline {
+    font-size: clamp(1.05rem, 3.6vw, 1.35rem);
+    color: var(--text-dim);
+    margin: 0 0 28px;
+    font-weight: 600;
+  }
+  .cta-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 340px;
+    padding: 17px 28px;
+    border-radius: 999px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    text-decoration: none;
+    letter-spacing: 0.01em;
+    transition: transform 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--yellow), var(--orange));
+    color: #201200;
+    box-shadow: 0 10px 30px rgba(255, 159, 67, 0.4);
+  }
+  .btn-secondary {
+    background: linear-gradient(135deg, var(--blue), #2f6fe0);
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(77, 163, 255, 0.3);
+  }
+  .trust-row {
+    margin-top: 18px;
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .trust-row span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* ---------- Screenshots ---------- */
+  .shots-section { padding: 52px 0 8px; }
+  .section-title {
+    text-align: center;
+    font-size: clamp(1.4rem, 5vw, 1.9rem);
+    font-weight: 800;
+    margin: 0 0 28px;
+  }
+  .shots-scroll {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 4px 20px 24px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .shots-scroll::-webkit-scrollbar { display: none; }
+  .shot-card {
+    flex: 0 0 auto;
+    width: 210px;
+    scroll-snap-align: center;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .shot-card img { width: 100%; height: auto; }
+
+  /* ---------- Features ---------- */
+  .features-section { padding: 40px 0 56px; }
+  .features-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .feature-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 22px 20px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .feature-emoji {
+    font-size: 1.7rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .feature-title {
+    font-weight: 800;
+    font-size: 1.05rem;
+    margin: 0 0 6px;
+  }
+  .feature-desc {
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* ---------- Bottom CTA ---------- */
+  .bottom-cta {
+    text-align: center;
+    padding: 12px 0 60px;
+  }
+  .bottom-cta p {
+    color: var(--text-dim);
+    margin: 16px 0 0;
+    font-size: 0.9rem;
+  }
+
+  /* ---------- Footer ---------- */
+  footer {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 28px 0 40px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+  }
+  footer a { text-decoration: underline; }
+  footer .foot-links {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 720px) {
+    .hero { padding: 90px 0 72px; }
+    .cta-row { flex-direction: row; justify-content: center; }
+    .btn { width: auto; min-width: 220px; }
+    .shots-scroll { justify-content: center; overflow-x: visible; flex-wrap: wrap; padding: 4px 0 24px; }
+    .shot-card { width: 240px; }
+    .features-grid { grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="wrap">
+    <img class="logo-mark" src="/pwa-512x512.png" alt="YazYaz logosu" width="96" height="96" />
+    <h1 class="wordmark">YAZYAZ</h1>
+    <p class="tagline">Türkçe kelime yaz, hızlı olan kazanır.</p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.yumogames.yazyaz">
+        📲 Play Store'dan İndir
+      </a>
+      <a class="btn btn-secondary" href="#screenshots">
+        Ekran Görüntülerine Bak
+      </a>
+    </div>
+
+    <div class="trust-row">
+      <span>🆓 Ücretsiz</span>
+      <span>🚫 Reklamsız</span>
+      <span>📱 Android</span>
+    </div>
+  </div>
+</section>
+
+<section class="shots-section" id="screenshots">
+  <div class="wrap">
+    <h2 class="section-title">Oyundan Görüntüler</h2>
+  </div>
+  <div class="shots-scroll">
+    <div class="shot-card"><img src="/screenshots/home.png" alt="YazYaz ana ekran" loading="lazy" /></div>
+    <div class="shot-card"><img src="/screenshots/solo.png" alt="YazYaz solo mod" loading="lazy" /></div>
+    <div class="shot-card"><img src="/screenshots/versus.png" alt="YazYaz arkadaşla 1v1 mod" loading="lazy" /></div>
+  </div>
+</section>
+
+<section class="features-section">
+  <div class="wrap">
+    <h2 class="section-title">Neden YazYaz?</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <span class="feature-emoji">⚡</span>
+        <p class="feature-title">Solo Mod</p>
+        <p class="feature-desc">Düşen harfleri yakala, saniyeler içinde kelime kur, kendi rekorunu kır.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-emoji">⚔️</span>
+        <p class="feature-title">1v1 Düello</p>
+        <p class="feature-desc">Arkadaşını davet et, gerçek zamanlı yarış — kim daha hızlı yazacak görelim.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-emoji">🏆</span>
+        <p class="feature-title">Günlük Liderlik Tablosu</p>
+        <p class="feature-desc">Bugünün en iyilerini gör, zirveye oyna.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-emoji">📚</span>
+        <p class="feature-title">Zengin Kelime Listesi</p>
+        <p class="feature-desc">Binlerce Türkçe kelimeyle her oyun farklı, kelime dağarcığını genişlet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bottom-cta">
+  <div class="wrap">
+    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.yumogames.yazyaz">
+      📲 Play Store'dan İndir
+    </a>
+    <p>Ücretsiz indir, hemen oynamaya başla.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="/privacy.html">Gizlilik Politikası</a>
+      <a href="mailto:yumogamesco@gmail.com">İletişim</a>
+    </div>
+    © 2026 Yumo Games. Tüm hakları saklıdır.
+  </div>
+</footer>
+
+</body>
+</html>
