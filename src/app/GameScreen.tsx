@@ -18,6 +18,17 @@ import { streakCalloutLabel } from './badgeLabels';
 import { BadgeReveal } from './BadgeReveal';
 import { isMinimalFx, victoryFxBudget } from './deviceFx';
 import {
+  DEFAULT_PALETTE_ID,
+  getPalette,
+  PALETTE_IDS,
+  paletteCssVars,
+  readPaletteFromUrl,
+  writePaletteToUrl,
+  type PaletteId,
+  type TilePalette,
+} from './tilePalettes';
+import { letterColorSlot, TILE_SLOT_LEGEND } from './letterColorMap';
+import {
   SOLO_VICTORY_WAIT_MS,
   CELEBRATION_STAGGER_MS,
   CELEBRATION_POPUP_DELAY_MS,
@@ -78,31 +89,17 @@ function formatTime(ms: number): string {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
-const TURKISH_VOWELS = new Set(['a', 'e', 'ı', 'i', 'o', 'ö', 'u', 'ü']);
-// Hard-candy palette: bright jelly-bean hues with a slightly deeper twin for the
-// bottom of the gloss gradient (not muddy — just enough depth to read as candy).
-const VOWEL_COLORS = ['#ff6b6b', '#ffb347', '#ffe566'];
-const VOWEL_SHADES = ['#ff3b3b', '#ff8f1f', '#ffd000'];
-const CONSONANT_COLORS = ['#5ad1ff', '#3dffa8', '#c77dff', '#ff6ec7', '#7cff6b'];
-const CONSONANT_SHADES = ['#1eb8f5', '#00e08a', '#a855f7', '#ff3db0', '#3de050'];
-
-function tileColor(letter: string): string {
-  const ch = Array.from(letter)[0] ?? '';
-  const code = ch.charCodeAt(0);
-  if (TURKISH_VOWELS.has(ch)) {
-    return VOWEL_COLORS[code % VOWEL_COLORS.length];
-  }
-  return CONSONANT_COLORS[code % CONSONANT_COLORS.length];
+function tileColorsForLetter(letter: string, palette: TilePalette): { c1: string; c2: string } {
+  const slot = letterColorSlot(letter);
+  return palette.tileSlots[slot] ?? palette.tileSlots[0];
 }
 
-/** Deeper companion shade of `tileColor`, for a two-tone candy gradient like the app icon's tiles. */
-function tileShade(letter: string): string {
-  const ch = Array.from(letter)[0] ?? '';
-  const code = ch.charCodeAt(0);
-  if (TURKISH_VOWELS.has(ch)) {
-    return VOWEL_SHADES[code % VOWEL_SHADES.length];
-  }
-  return CONSONANT_SHADES[code % CONSONANT_SHADES.length];
+function tileColor(letter: string, palette: TilePalette): string {
+  return tileColorsForLetter(letter, palette).c1;
+}
+
+function tileShade(letter: string, palette: TilePalette): string {
+  return tileColorsForLetter(letter, palette).c2;
 }
 
 /** Isolated letter node — immune to WebView auto-translate rewriting İ → "ben". */
@@ -691,6 +688,19 @@ export function GameScreen({
   );
   const wordMatchesTarget = formedWord === targetWord && formedWord.length >= 3;
   const minimalFx = useMemo(() => isMinimalFx(), []);
+  const [paletteId, setPaletteId] = useState<PaletteId>(
+    () => readPaletteFromUrl() ?? DEFAULT_PALETTE_ID,
+  );
+  const palette = getPalette(paletteId);
+  // Keep the picker for the session once opened via ?palette=… (or always in DEV).
+  const [showPalettePicker] = useState(
+    () => import.meta.env.DEV || readPaletteFromUrl() !== null,
+  );
+
+  const selectPalette = useCallback((id: PaletteId) => {
+    setPaletteId(id);
+    writePaletteToUrl(id);
+  }, []);
 
   const [submitFeedback, setSubmitFeedback] = useState<'valid' | 'invalid' | null>(null);
   const [wordCompleteFx, setWordCompleteFx] = useState<WordCompleteFx | null>(null);
@@ -875,7 +885,7 @@ export function GameScreen({
               widthPct: cellPos.widthPct,
               heightPct: cellPos.heightPct,
               letter: cell.letter,
-              color: tileColor(cell.letter),
+              color: tileColor(cell.letter, palette),
             }];
           });
       const scoreBefore = player.score;
@@ -945,6 +955,7 @@ export function GameScreen({
     onBadgesEarned,
     sessionBadges,
     minimalFx,
+    palette,
   ]);
 
   useEffect(() => {
@@ -1376,9 +1387,50 @@ export function GameScreen({
 
   return (
     <div
-      className={`screen game-screen${minimalFx ? ' game-screen--minimal-fx' : ''}${isMultiplayer ? ' game-screen--vs' : ''}${isMatchEnded ? ' game-screen--ended' : ''}${isSoloVictory ? ' game-screen--solo-victory' : ''}${isCelebrating ? ' game-screen--celebrating' : ''}${celebrationEpic ? ' game-screen--celebrating-epic' : ''}`}
-      style={{ '--celebration-pop-ms': `${CELEBRATION_TILE_POP_MS}ms` } as React.CSSProperties}
+      className={`screen game-screen game-screen--palette-${palette.id}${palette.light ? ' game-screen--light' : ''}${minimalFx ? ' game-screen--minimal-fx' : ''}${isMultiplayer ? ' game-screen--vs' : ''}${isMatchEnded ? ' game-screen--ended' : ''}${isSoloVictory ? ' game-screen--solo-victory' : ''}${isCelebrating ? ' game-screen--celebrating' : ''}${celebrationEpic ? ' game-screen--celebrating-epic' : ''}`}
+      style={{
+        '--celebration-pop-ms': `${CELEBRATION_TILE_POP_MS}ms`,
+        ...paletteCssVars(palette),
+      } as React.CSSProperties}
     >
+      {showPalettePicker && (
+        <div className="palette-lab" aria-label="Palette lab">
+          <div className="palette-picker" role="group" aria-label="Color palette">
+            {PALETTE_IDS.map(id => {
+              const option = getPalette(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`palette-picker__btn${id === paletteId ? ' palette-picker__btn--active' : ''}`}
+                  title={option.label}
+                  aria-label={option.label}
+                  aria-pressed={id === paletteId}
+                  onClick={() => selectPalette(id)}
+                >
+                  <span className="palette-picker__swatches" aria-hidden="true">
+                    {option.swatches.slice(0, 4).map(color => (
+                      <span key={color} style={{ background: color }} />
+                    ))}
+                  </span>
+                  <span className="palette-picker__label">{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="letter-color-legend" aria-label="Letter color map">
+            {TILE_SLOT_LEGEND.map(entry => {
+              const slotColor = palette.tileSlots[entry.slot]?.c1 ?? '#888';
+              return (
+                <span key={entry.slot} className="letter-color-legend__item" title={entry.label}>
+                  <span className="letter-color-legend__swatch" style={{ background: slotColor }} />
+                  <span className="letter-color-legend__letters">{entry.letters}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {showResignConfirm && onQuit && (
         <div className="confirm-overlay" onClick={() => setShowResignConfirm(false)}>
           <div
@@ -1651,8 +1703,8 @@ export function GameScreen({
                       top: `${rowFromTop * rowPct}%`,
                       width: `${colPct}%`,
                       height: `${rowPct}%`,
-                      '--tile-c1': tileColor(cell.letter),
-                      '--tile-c2': tileShade(cell.letter),
+                      '--tile-c1': tileColor(cell.letter, palette),
+                      '--tile-c2': tileShade(cell.letter, palette),
                       '--celebration-delay': `${delay}ms`,
                     } as React.CSSProperties}
                   >
@@ -1677,8 +1729,8 @@ export function GameScreen({
                 topPct={topPct}
                 widthPct={colPct}
                 heightPct={rowPct}
-                color={tileColor(cell.letter)}
-                shade={tileShade(cell.letter)}
+                color={tileColor(cell.letter, palette)}
+                shade={tileShade(cell.letter, palette)}
                 isSelected={selectedSet.has(cell.id)}
                 isError={errorTileId === cell.id}
                 isHint={hintCellId === cell.id}
