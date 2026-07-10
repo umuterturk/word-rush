@@ -1,17 +1,23 @@
 /**
  * Distinct full-theme palettes (tiles + board chrome), dark and light.
  *
- * Tile colors: 29 unique slots (one per Turkish letter), ordered by frequency.
- * - Slots 0–11 (hero): maximally distinct hues
- * - Slots 12–18 (mid): own hues
- * - Slots 19–28 (rare): family hues with slight per-letter shade shifts
+ * Default `arcade` matches the home hub / app icon brand
+ * (indigo stage + gold / sky / green / lavender / coral tiles).
  *
- * Try via URL: `?palette=felt|ocean|ember|ink|candy|paper|meadow|sky|sand`
+ * Tile colors: 29 unique slots (one per Turkish letter), ordered by frequency.
+ * Try via URL: `?palette=arcade|felt|ocean|ember|ink|candy|paper|meadow|sky|sand`
  */
 
+import {
+  BRAND_BG,
+  BRAND_GOLD,
+  BRAND_LETTER_COLORS,
+  BRAND_LETTER_SHADES,
+} from './brandColors';
 import { TILE_SLOT_COUNT } from './letterColorMap';
 
 export type PaletteId =
+  | 'arcade'
   | 'felt'
   | 'ocean'
   | 'ember'
@@ -98,6 +104,74 @@ function buildFreqSlots(input: FreqSlotInput): TileSlotColors[] {
 }
 
 export const TILE_PALETTES: Record<PaletteId, TilePalette> = {
+  arcade: {
+    id: 'arcade',
+    label: 'Arcade',
+    light: false,
+    bg: BRAND_BG,
+    bgGlow: 'rgba(79, 195, 247, 0.12)',
+    bgGlow2: 'rgba(255, 213, 79, 0.08)',
+    arena: 'rgba(12, 12, 32, 0.55)',
+    arenaBorder: 'rgba(255, 255, 255, 0.06)',
+    letter: '#1a1030',
+    panel: 'rgba(16, 16, 40, 0.92)',
+    panelBorder: 'rgba(255, 255, 255, 0.10)',
+    text: '#ffffff',
+    textMuted: 'rgba(180, 180, 210, 0.55)',
+    accent: BRAND_GOLD,
+    banner: 'rgba(18, 18, 44, 0.95)',
+    bannerBorder: 'rgba(255, 213, 79, 0.18)',
+    btn: 'rgba(36, 36, 72, 0.95)',
+    btnText: '#ffffff',
+    btnDanger: '#ef5350',
+    timerTrack: 'rgba(255, 255, 255, 0.08)',
+    timerFill: BRAND_GOLD,
+    tileSlots: buildFreqSlots({
+      heroes: [
+        [BRAND_LETTER_COLORS[4], BRAND_LETTER_SHADES[4]],
+        [BRAND_LETTER_COLORS[2], BRAND_LETTER_SHADES[2]],
+        [BRAND_LETTER_COLORS[1], BRAND_LETTER_SHADES[1]],
+        [BRAND_LETTER_COLORS[0], BRAND_LETTER_SHADES[0]],
+        ['#66bb6a', '#43a047'],
+        [BRAND_LETTER_COLORS[5], BRAND_LETTER_SHADES[5]],
+        ['#ff7043', '#e64a19'],
+        ['#29b6f6', '#0288d1'],
+        [BRAND_LETTER_COLORS[3], BRAND_LETTER_SHADES[3]],
+        ['#ffb300', '#ff8f00'],
+        ['#ffa726', '#fb8c00'],
+        ['#26c6da', '#00acc1'],
+      ],
+      mids: [
+        ['#ff9800', '#f57c00'],
+        ['#aed581', '#7cb342'],
+        ['#f48fb1', '#ec407a'],
+        ['#4db6ac', '#00897b'],
+        ['#80deea', '#26c6da'],
+        ['#e040fb', '#aa00ff'],
+        ['#ffab91', '#ff8a65'],
+      ],
+      affricate: [
+        ['#ef9a9a', '#e57373'],
+        ['#f48fb1', '#f06292'],
+      ],
+      labial: [
+        ['#bcaaa4', '#a1887f'],
+        ['#d7ccc8', '#bcaaa4'],
+        ['#a1887f', '#8d6e63'],
+      ],
+      velar: [
+        ['#90a4ae', '#78909c'],
+        ['#80cbc4', '#4db6ac'],
+        ['#b2dfdb', '#80cbc4'],
+      ],
+      rarest: [
+        ['#ba68c8', '#9c27b0'],
+        ['#ce93d8', '#ab47bc'],
+      ],
+    }),
+    swatches: [BRAND_BG, BRAND_GOLD, BRAND_LETTER_COLORS[1], BRAND_LETTER_COLORS[2], BRAND_LETTER_COLORS[4]],
+  },
+
   felt: {
     id: 'felt',
     label: 'Felt',
@@ -717,7 +791,7 @@ export const TILE_PALETTES: Record<PaletteId, TilePalette> = {
   },
 };
 
-export const DEFAULT_PALETTE_ID: PaletteId = 'felt';
+export const DEFAULT_PALETTE_ID: PaletteId = 'arcade';
 
 export const PALETTE_IDS = Object.keys(TILE_PALETTES) as PaletteId[];
 

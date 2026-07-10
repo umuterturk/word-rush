@@ -1,8 +1,7 @@
 import { useMemo, type CSSProperties } from 'react';
+import { BRAND_LETTER_COLORS } from './brandColors';
 
 const RAIN_LETTERS = ['Y', 'A', 'Z', 'R', 'U', 'Ş', 'H', 'İ', 'Z', 'L', 'E', 'T'] as const;
-
-const RAIN_COLORS = ['#ffd54f', '#4fc3f7', '#81c784', '#ce93d8', '#ff8a65', '#fff176'];
 
 interface RainDrop {
   id: number;
@@ -21,7 +20,7 @@ export function HomeLetterRain() {
       RAIN_LETTERS.map((letter, i) => ({
         id: i,
         letter,
-        color: RAIN_COLORS[i % RAIN_COLORS.length],
+        color: BRAND_LETTER_COLORS[i % BRAND_LETTER_COLORS.length],
         leftPct: 4 + ((i * 17) % 92),
         delayS: (i * 0.55) % 4.2,
         durationS: 5.5 + (i % 4) * 1.1,
