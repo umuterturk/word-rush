@@ -74,6 +74,11 @@ export function useGameSession(
   const actionQueueRef = useRef<GameAction[]>([]);
   const pauseAccumMsRef = useRef(0);
   const pauseStartedAtRef = useRef<number | null>(null);
+  // Display clocks are throttled so GameScreen isn't forced to reconcile the
+  // full tile grid at 60 Hz. The reducer still runs every frame via refs.
+  const lastPublishedClockRef = useRef(0);
+  const lastPublishedLogicalRef = useRef(0);
+  const CLOCK_PUBLISH_MS = 250;
 
   const getSessionExtrasRef = useRef(getSessionExtras);
   useEffect(() => {
@@ -245,19 +250,26 @@ export function useGameSession(
         setGameState(next);
       }
 
-      setGameClockNow(effectiveNow);
-
-      // Update logical time every frame so the arena animates smoothly
       const frozenSoloTime = frozenSoloLogicalTime(next);
+      let nextLogical = 0;
       if (next.matchStatus === 'playing') {
-        setLogicalTime(frozenSoloTime ?? effectiveNow - next.matchStartedAt);
+        nextLogical = frozenSoloTime ?? effectiveNow - next.matchStartedAt;
       } else if (next.matchStatus === 'ended') {
-        setLogicalTime(
+        nextLogical =
           frozenSoloTime
-            ?? (next.matchMode === 'solo' ? effectiveNow - next.matchStartedAt : next.matchDuration),
-        );
-      } else {
-        setLogicalTime(0);
+          ?? (next.matchMode === 'solo' ? effectiveNow - next.matchStartedAt : next.matchDuration);
+      }
+
+      // Publish display clocks at ~4 Hz, or immediately when the match ends /
+      // state changes so HUD timers never lag a full throttle window.
+      const clockDrift = Math.abs(effectiveNow - lastPublishedClockRef.current);
+      const logicalDrift = Math.abs(nextLogical - lastPublishedLogicalRef.current);
+      const forcePublish = next !== prev || next.matchStatus !== 'playing';
+      if (forcePublish || clockDrift >= CLOCK_PUBLISH_MS || logicalDrift >= CLOCK_PUBLISH_MS) {
+        lastPublishedClockRef.current = effectiveNow;
+        lastPublishedLogicalRef.current = nextLogical;
+        setGameClockNow(effectiveNow);
+        setLogicalTime(nextLogical);
       }
 
       frameHandle = clock.requestFrame(loop);

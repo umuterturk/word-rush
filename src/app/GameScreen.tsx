@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameAction, GameState, LandedCell } from '../domain/types';
 import { SKIP_PENALTY, LETTER_HINT_DELAY_MS } from '../domain/constants';
 import type { ClockPort, LeaderboardEntry } from '../ports';
@@ -16,6 +16,7 @@ import {
 } from '../domain/badges';
 import { streakCalloutLabel } from './badgeLabels';
 import { BadgeReveal } from './BadgeReveal';
+import { isMinimalFx, victoryFxBudget } from './deviceFx';
 import {
   SOLO_VICTORY_WAIT_MS,
   CELEBRATION_STAGGER_MS,
@@ -78,13 +79,12 @@ function formatTime(ms: number): string {
 }
 
 const TURKISH_VOWELS = new Set(['a', 'e', 'ı', 'i', 'o', 'ö', 'u', 'ü']);
-// Candy Crush-style palette: bold, saturated candy colors instead of soft pastels.
-// Shades stay close in brightness to their base color — just a touch richer,
-// not dark — so the tile gradient reads as glossy rather than shadowed.
-const VOWEL_COLORS = ['#ff5c4d', '#ffa726', '#ffe033'];
-const VOWEL_SHADES = ['#ff2e1f', '#ff8800', '#ffc400'];
-const CONSONANT_COLORS = ['#42a5f5', '#26c6da', '#4caf50', '#ba68c8', '#ff4f9c'];
-const CONSONANT_SHADES = ['#1e88e5', '#00acc1', '#2fa84f', '#9c4dcc', '#e0397d'];
+// Hard-candy palette: bright jelly-bean hues with a slightly deeper twin for the
+// bottom of the gloss gradient (not muddy — just enough depth to read as candy).
+const VOWEL_COLORS = ['#ff6b6b', '#ffb347', '#ffe566'];
+const VOWEL_SHADES = ['#ff3b3b', '#ff8f1f', '#ffd000'];
+const CONSONANT_COLORS = ['#5ad1ff', '#3dffa8', '#c77dff', '#ff6ec7', '#7cff6b'];
+const CONSONANT_SHADES = ['#1eb8f5', '#00e08a', '#a855f7', '#ff3db0', '#3de050'];
 
 function tileColor(letter: string): string {
   const ch = Array.from(letter)[0] ?? '';
@@ -120,6 +120,97 @@ const TILE_BUTTON_ATTRS = {
   autoCorrect: 'off',
   autoCapitalize: 'off',
 } as const;
+
+interface GridTileProps {
+  id: string;
+  letter: string;
+  language: 'tr' | 'en';
+  leftPct: number;
+  topPct: number;
+  widthPct: number;
+  heightPct: number;
+  color: string;
+  shade: string;
+  isSelected: boolean;
+  isError: boolean;
+  isHint: boolean;
+  isTapOk: boolean;
+  hintBadge: string;
+  disabled: boolean;
+  onTap: (id: string, e: React.PointerEvent<HTMLButtonElement>) => void;
+}
+
+const GridTile = memo(function GridTile({
+  id,
+  letter,
+  language,
+  leftPct,
+  topPct,
+  widthPct,
+  heightPct,
+  color,
+  shade,
+  isSelected,
+  isError,
+  isHint,
+  isTapOk,
+  hintBadge,
+  disabled,
+  onTap,
+}: GridTileProps) {
+  return (
+    <button
+      className={`grid-tile grid-tile--landed${isSelected ? ' grid-tile--selected' : ''}${isError ? ' grid-tile--error' : ''}${isHint ? ' grid-tile--hint' : ''}${isTapOk ? ' grid-tile--tap-ok' : ''}`}
+      style={{
+        left: `${leftPct}%`,
+        top: `${topPct}%`,
+        width: `${widthPct}%`,
+        height: `${heightPct}%`,
+        '--tile-c1': color,
+        '--tile-c2': shade,
+      } as React.CSSProperties}
+      onPointerDown={disabled ? undefined : e => onTap(id, e)}
+      {...TILE_BUTTON_ATTRS}
+    >
+      <span className="grid-tile__shine" aria-hidden="true" />
+      <LetterGlyph letter={letter} language={language} />
+      {isHint && <span className="grid-tile__hint-badge">{hintBadge}</span>}
+    </button>
+  );
+});
+
+const GridCellBackgrounds = memo(function GridCellBackgrounds({
+  gridCols,
+  gridRows,
+  colPct,
+  rowPct,
+}: {
+  gridCols: number;
+  gridRows: number;
+  colPct: number;
+  rowPct: number;
+}) {
+  const cells: ReactNode[] = [];
+  for (let col = 0; col < gridCols; col++) {
+    for (let rowFromTop = 0; rowFromTop < gridRows; rowFromTop++) {
+      cells.push(
+        <div
+          key={`empty-${col}-${rowFromTop}`}
+          className="grid-cell-bg"
+          style={{
+            left: `${col * colPct}%`,
+            top: `${rowFromTop * rowPct}%`,
+            width: `${colPct}%`,
+            height: `${rowPct}%`,
+          }}
+        />,
+      );
+    }
+  }
+  return <>{cells}</>;
+});
+
+const EMPTY_SELECTED_IDS: string[] = [];
 
 const CONFETTI_COLORS = ['#ffd54f', '#81c784', '#ce93d8', '#4fc3f7', '#ff8a65', '#fff176'];
 
@@ -560,8 +651,8 @@ export function GameScreen({
   const elapsedTime = logicalTime;
   const displayScore = player?.score ?? 0;
 
-  const selectedIds = player?.selectedIds ?? [];
-  const selectedSet = new Set(selectedIds);
+  const selectedIds = player?.selectedIds ?? EMPTY_SELECTED_IDS;
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const targetWord = player?.targetWord ?? '';
   
   // Word timer uses wall clock so it survives refresh (logicalTime is 0 until the first frame).
@@ -585,16 +676,21 @@ export function GameScreen({
     [wordTimerKey, wordDuration, clock, wordStartedAt],
   );
 
-  // Build letter map for the current word display
-  const letterMap = new Map<string, string>();
-  if (player) {
+  const letterMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!player) return map;
     for (const col of player.columns) {
-      for (const cell of col) letterMap.set(cell.id, cell.letter);
+      for (const cell of col) map.set(cell.id, cell.letter);
     }
-  }
+    return map;
+  }, [player?.columns]);
 
-  const formedWord = selectedIds.map(id => letterMap.get(id) ?? '').join('');
+  const formedWord = useMemo(
+    () => selectedIds.map(id => letterMap.get(id) ?? '').join(''),
+    [selectedIds, letterMap],
+  );
   const wordMatchesTarget = formedWord === targetWord && formedWord.length >= 3;
+  const minimalFx = useMemo(() => isMinimalFx(), []);
 
   const [submitFeedback, setSubmitFeedback] = useState<'valid' | 'invalid' | null>(null);
   const [wordCompleteFx, setWordCompleteFx] = useState<WordCompleteFx | null>(null);
@@ -606,10 +702,8 @@ export function GameScreen({
   const [hintCellId, setHintCellId] = useState<string | null>(null);
   const [isShuffling, setIsShuffling] = useState(false);
   const [spawnTopOverrides, setSpawnTopOverrides] = useState<Map<string, number>>(new Map());
-  // Maps tile id -> how many tiles are stacked above it, only while its landing bounce is
-  // playing. Fake "weight" for the bounce: more tiles resting on top => bigger impact.
-  const [landingBounceInfo, setLandingBounceInfo] = useState<Map<string, number>>(new Map());
   const knownTileIdsRef = useRef<Set<string> | null>(null);
+  const columnsForSpawnRef = useRef<LandedCell[][] | null>(null);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
   const [showReportConfirm, setShowReportConfirm] = useState(false);
   const [reportedWord, setReportedWord] = useState<string | null>(null);
@@ -632,97 +726,75 @@ export function GameScreen({
   const [doubleChipFlash, setDoubleChipFlash] = useState(false);
   const [streakChipPop, setStreakChipPop] = useState(false);
 
-  // Refilled tiles land directly on their final row with no prior DOM state to
-  // transition from, so they'd otherwise pop in instantly instead of falling
-  // in like the tiles collapsing down around them. Give freshly-spawned tiles
-  // a one-frame "parked above the board" position, then flip them to their
-  // real slot so the existing `top` transition animates the drop.
-  useEffect(() => {
-    if (!player) return;
+  // Refilled tiles have no prior DOM `top` to transition from, so a naive mount
+  // paints them on their final row. Park them above the board on the *first*
+  // committed render (setState-during-render), then release after a frame so
+  // the CSS `top` transition slides them in. useEffect was too late (post-paint)
+  // and depending on whole `player` let score/overtime updates cancel the fall.
+  const playerColumns = player?.columns;
+  if (playerColumns !== undefined && playerColumns !== columnsForSpawnRef.current) {
+    const prevColumns = columnsForSpawnRef.current;
+    columnsForSpawnRef.current = playerColumns;
+
     const currentIds = new Set<string>();
-    for (const col of player.columns) {
+    for (const col of playerColumns) {
       for (const cell of col) currentIds.add(cell.id);
     }
 
     const known = knownTileIdsRef.current;
     knownTileIdsRef.current = currentIds;
-    if (known === null) return;
 
-    const spawns: { id: string; topPct: number }[] = [];
-    for (const col of player.columns) {
-      let newCount = 0;
-      while (newCount < col.length && !known.has(col[col.length - 1 - newCount].id)) {
-        newCount++;
+    if (known !== null && prevColumns !== null) {
+      const spawns: { id: string; topPct: number }[] = [];
+      for (const col of playerColumns) {
+        let newCount = 0;
+        while (newCount < col.length && !known.has(col[col.length - 1 - newCount].id)) {
+          newCount++;
+        }
+        for (let i = 0; i < newCount; i++) {
+          const rowFromBottom = col.length - newCount + i;
+          const rowFromTop = gridRows - 1 - rowFromBottom;
+          spawns.push({ id: col[rowFromBottom].id, topPct: (rowFromTop - newCount) * rowPct });
+        }
       }
-      for (let i = 0; i < newCount; i++) {
-        const rowFromBottom = col.length - newCount + i;
-        const rowFromTop = gridRows - 1 - rowFromBottom;
-        spawns.push({ id: col[rowFromBottom].id, topPct: (rowFromTop - newCount) * rowPct });
+
+      // Skip full-board resets (new match); only animate incremental refills.
+      if (spawns.length > 0 && spawns.length < known.size) {
+        const parked = new Map(spawnTopOverrides);
+        for (const spawn of spawns) parked.set(spawn.id, spawn.topPct);
+        setSpawnTopOverrides(parked);
+      } else if (spawnTopOverrides.size > 0) {
+        setSpawnTopOverrides(new Map());
       }
     }
+  }
 
-    // Skip the drop-in treatment on a full board reset (new match) — only
-    // apply it for incremental refills after a word is cleared.
-    if (spawns.length === 0 || spawns.length >= known.size) return;
-
-    setSpawnTopOverrides(prev => {
-      const next = new Map(prev);
-      for (const spawn of spawns) next.set(spawn.id, spawn.topPct);
-      return next;
-    });
+  useLayoutEffect(() => {
+    if (spawnTopOverrides.size === 0) return;
+    const ids = [...spawnTopOverrides.keys()];
 
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
+      // Force a layout read so the browser commits the parked `top` before we
+      // release — otherwise some engines skip the transition entirely.
+      void document.body.offsetHeight;
       raf2 = requestAnimationFrame(() => {
         setSpawnTopOverrides(prev => {
           if (prev.size === 0) return prev;
           const next = new Map(prev);
-          for (const spawn of spawns) next.delete(spawn.id);
-          return next;
+          let changed = false;
+          for (const id of ids) {
+            if (next.delete(id)) changed = true;
+          }
+          return changed ? next : prev;
         });
       });
     });
     return () => {
       cancelAnimationFrame(raf1);
       if (raf2) cancelAnimationFrame(raf2);
-      // If another refill interrupts us before the flip fires, don't leave
-      // these tiles stuck at their spawn position forever.
-      setSpawnTopOverrides(prev => {
-        let changed = false;
-        const next = new Map(prev);
-        for (const spawn of spawns) {
-          if (next.delete(spawn.id)) changed = true;
-        }
-        return changed ? next : prev;
-      });
     };
-  }, [player, gridRows, rowPct]);
-
-  // Trigger the landing squash-bounce off the browser's own `transitionend`
-  // event instead of guessing the CSS transition's timing in JS — covers
-  // both survivors collapsing into a gap and freshly-spawned tiles falling
-  // in, and can't drift out of sync with the actual `top` transition. `weight`
-  // (tiles currently stacked above this one) is captured from the render that
-  // owns the listener, so it's always this specific tile's own value, never a
-  // shared per-column number.
-  const handleTileLanded = useCallback((id: string, weight: number, e: React.TransitionEvent<HTMLButtonElement>) => {
-    if (e.propertyName !== 'top') return;
-    setLandingBounceInfo(prev => (prev.has(id) ? prev : new Map(prev).set(id, weight)));
-  }, []);
-
-  // Clear the bounce class on the animation's own end event (not a JS timer)
-  // so it can never be cut off mid-wobble by drifting out of sync with the
-  // class actually being applied — that mismatch was causing a visible
-  // second "correction" snap right after the bounce.
-  const handleTileBounceEnd = useCallback((id: string, e: React.AnimationEvent<HTMLButtonElement>) => {
-    if (e.animationName !== 'tile-land-bounce') return;
-    setLandingBounceInfo(prev => {
-      if (!prev.has(id)) return prev;
-      const next = new Map(prev);
-      next.delete(id);
-      return next;
-    });
-  }, []);
+  }, [spawnTopOverrides]);
 
   const isSoloVictory = !isMultiplayer && gameState.soloVictoryPending === true;
   const isCelebrating = celebrationPhase === 'celebrate';
@@ -790,20 +862,22 @@ export function GameScreen({
       });
       const elapsedMs = Math.max(0, submittedAt - player.wordStartedAt);
       const nextStreak = (player.wordStreak ?? 0) + 1;
-      const explodingTiles: ExplodingTile[] = selectedIds.flatMap(tileId => {
-        const cellPos = getTilePositionPct(player.columns, tileId, gridRows, gridCols);
-        const cell = getCellById(player.columns, tileId);
-        if (!cellPos || !cell) return [];
-        return [{
-          id: tileId,
-          leftPct: cellPos.leftPct,
-          topPct: cellPos.topPct,
-          widthPct: cellPos.widthPct,
-          heightPct: cellPos.heightPct,
-          letter: cell.letter,
-          color: tileColor(cell.letter),
-        }];
-      });
+      const explodingTiles: ExplodingTile[] = minimalFx
+        ? []
+        : selectedIds.flatMap(tileId => {
+            const cellPos = getTilePositionPct(player.columns, tileId, gridRows, gridCols);
+            const cell = getCellById(player.columns, tileId);
+            if (!cellPos || !cell) return [];
+            return [{
+              id: tileId,
+              leftPct: cellPos.leftPct,
+              topPct: cellPos.topPct,
+              widthPct: cellPos.widthPct,
+              heightPct: cellPos.heightPct,
+              letter: cell.letter,
+              color: tileColor(cell.letter),
+            }];
+          });
       const scoreBefore = player.score;
       wordCompleteFxRunRef.current += 1;
       const bonusCallouts = buildBonusCallouts(
@@ -870,6 +944,7 @@ export function GameScreen({
     t.doubleBonusActive,
     onBadgesEarned,
     sessionBadges,
+    minimalFx,
   ]);
 
   useEffect(() => {
@@ -885,21 +960,23 @@ export function GameScreen({
       return;
     }
 
-    const steps = to - from;
+    const steps = Math.min(to - from, minimalFx ? 8 : 20);
     const stepMs = SCORE_COUNT_MS / steps;
     let current = from;
+    let step = 0;
     setHudScoreDisplay(from);
 
     const intervalId = window.setInterval(() => {
-      current += 1;
+      step += 1;
+      current = step >= steps ? to : from + Math.round(((to - from) * step) / steps);
       setHudScoreDisplay(current);
-      if (current >= to) {
+      if (step >= steps) {
         window.clearInterval(intervalId);
       }
     }, stepMs);
 
     return () => window.clearInterval(intervalId);
-  }, [wordCompleteFx?.runId, wordCompleteFx?.scoreBefore, wordCompleteFx?.total, submitFeedback]);
+  }, [wordCompleteFx?.runId, wordCompleteFx?.scoreBefore, wordCompleteFx?.total, submitFeedback, minimalFx]);
 
   useEffect(() => {
     if (!wordCompleteFx) {
@@ -1048,9 +1125,10 @@ export function GameScreen({
           resolved.forceEpic || resolved.forceRecord,
         );
         setCelebrationEpic(epic);
-        setConfettiPieces(buildConfettiPieces(seed, epic ? 80 : 36));
-        if (epic) {
-          setFireworkBursts(buildFireworkBursts(seed, 18));
+        const budget = victoryFxBudget(epic);
+        setConfettiPieces(buildConfettiPieces(seed, budget.confetti));
+        if (budget.fireworks > 0) {
+          setFireworkBursts(buildFireworkBursts(seed, budget.fireworks));
         }
         return resolved;
       });
@@ -1248,11 +1326,19 @@ export function GameScreen({
       }
 
       onDispatch({ type: 'SELECT_LETTER', playerId: 'local', letterId: id });
-      setTapOkTileId(id);
-      window.setTimeout(() => setTapOkTileId(current => (current === id ? null : current)), TAP_OK_MS);
+      if (!minimalFx) {
+        setTapOkTileId(id);
+        window.setTimeout(() => setTapOkTileId(current => (current === id ? null : current)), TAP_OK_MS);
+      }
     },
-    [onDispatch, player, selectedIds, targetWord, triggerInvalidTap],
+    [onDispatch, player, selectedIds, targetWord, triggerInvalidTap, minimalFx],
   );
+
+  const handleTapTileRef = useRef(handleTapTile);
+  handleTapTileRef.current = handleTapTile;
+  const onTapTile = useCallback((id: string, e: React.PointerEvent<HTMLButtonElement>) => {
+    handleTapTileRef.current(id, e);
+  }, []);
 
   function handleSkip() {
     onDispatch({ type: 'SKIP_WORD', playerId: 'local', at: clock.now() });
@@ -1288,24 +1374,9 @@ export function GameScreen({
     />
   ) : null;
 
-  // Pre-compute which columns the clock doesn't need — just render grid cells
-  // columns[col][rowIndex], rowIndex 0 = bottom → visual row = gridRows - 1 - rowIndex
-  const cellsByPosition = new Map<string, { id: string; letter: string }>();
-  if (player) {
-    for (let col = 0; col < gridCols; col++) {
-      const column = player.columns[col] ?? [];
-      for (let rowFromBottom = 0; rowFromBottom < column.length; rowFromBottom++) {
-        const cell = column[rowFromBottom];
-        if (cell) {
-          cellsByPosition.set(`${col}-${rowFromBottom}`, cell);
-        }
-      }
-    }
-  }
-
   return (
     <div
-      className={`screen game-screen${isMultiplayer ? ' game-screen--vs' : ''}${isMatchEnded ? ' game-screen--ended' : ''}${isSoloVictory ? ' game-screen--solo-victory' : ''}${isCelebrating ? ' game-screen--celebrating' : ''}${celebrationEpic ? ' game-screen--celebrating-epic' : ''}`}
+      className={`screen game-screen${minimalFx ? ' game-screen--minimal-fx' : ''}${isMultiplayer ? ' game-screen--vs' : ''}${isMatchEnded ? ' game-screen--ended' : ''}${isSoloVictory ? ' game-screen--solo-victory' : ''}${isCelebrating ? ' game-screen--celebrating' : ''}${celebrationEpic ? ' game-screen--celebrating-epic' : ''}`}
       style={{ '--celebration-pop-ms': `${CELEBRATION_TILE_POP_MS}ms` } as React.CSSProperties}
     >
       {showResignConfirm && onQuit && (
@@ -1558,20 +1629,12 @@ export function GameScreen({
           } as React.CSSProperties}
         >
         {/* Empty cell backgrounds */}
-        {Array.from({ length: gridCols }, (_, col) =>
-          Array.from({ length: gridRows }, (_, rowFromTop) => (
-            <div
-              key={`empty-${col}-${rowFromTop}`}
-              className="grid-cell-bg"
-              style={{
-                left: `${col * colPct}%`,
-                top: `${rowFromTop * rowPct}%`,
-                width: `${colPct}%`,
-                height: `${rowPct}%`,
-              }}
-            />
-          )),
-        )}
+        <GridCellBackgrounds
+          gridCols={gridCols}
+          gridRows={gridRows}
+          colPct={colPct}
+          rowPct={rowPct}
+        />
 
         {/* Filled cells */}
         {isCelebrating && celebrationGrid
@@ -1590,11 +1653,10 @@ export function GameScreen({
                       height: `${rowPct}%`,
                       '--tile-c1': tileColor(cell.letter),
                       '--tile-c2': tileShade(cell.letter),
-                      '--tile-glow': tileColor(cell.letter),
                       '--celebration-delay': `${delay}ms`,
                     } as React.CSSProperties}
                   >
-                    <span className="grid-tile__shine" aria-hidden="true" />
+                    {!minimalFx && <span className="grid-tile__shine" aria-hidden="true" />}
                     <LetterGlyph letter={cell.letter} language={gameLanguage} />
                   </div>
                 );
@@ -1603,44 +1665,33 @@ export function GameScreen({
           : player?.columns.map((col, colIdx) =>
           col.map((cell, rowFromBottom) => {
             const rowFromTop = gridRows - 1 - rowFromBottom;
-            const isSelected = selectedSet.has(cell.id);
             const spawnTop = spawnTopOverrides.get(cell.id);
             const topPct = spawnTop !== undefined ? spawnTop : rowFromTop * rowPct;
-            // Fake "weight": how many tiles are currently stacked above this exact
-            // one in its own column — computed fresh per tile, not shared across
-            // the column, so two tiles landing together can bounce differently.
-            const stackWeight = col.length - 1 - rowFromBottom;
-            const landingWeight = landingBounceInfo.get(cell.id);
             return (
-              <button
+              <GridTile
                 key={cell.id}
-                className={`grid-tile grid-tile--landed${isSelected ? ' grid-tile--selected' : ''}${errorTileId === cell.id ? ' grid-tile--error' : ''}${hintCellId === cell.id ? ' grid-tile--hint' : ''}${tapOkTileId === cell.id ? ' grid-tile--tap-ok' : ''}${landingWeight !== undefined ? ' grid-tile--landing-bounce' : ''}`}
-                style={{
-                  left: `${colIdx * colPct}%`,
-                  top: `${topPct}%`,
-                  width: `${colPct}%`,
-                  height: `${rowPct}%`,
-                  '--tile-c1': tileColor(cell.letter),
-                  '--tile-c2': tileShade(cell.letter),
-                  '--tile-glow': tileColor(cell.letter),
-                  '--stack-weight': landingWeight ?? 0,
-                } as React.CSSProperties}
-                onPointerDown={isMatchEnded ? undefined : e => handleTapTile(cell.id, e)}
-                onTransitionEnd={e => handleTileLanded(cell.id, stackWeight, e)}
-                onAnimationEnd={e => handleTileBounceEnd(cell.id, e)}
-                {...TILE_BUTTON_ATTRS}
-              >
-                <span className="grid-tile__shine" aria-hidden="true" />
-                <LetterGlyph letter={cell.letter} language={gameLanguage} />
-                {hintCellId === cell.id && (
-                  <span className="grid-tile__hint-badge">{t.hintBadge}</span>
-                )}
-              </button>
+                id={cell.id}
+                letter={cell.letter}
+                language={gameLanguage}
+                leftPct={colIdx * colPct}
+                topPct={topPct}
+                widthPct={colPct}
+                heightPct={rowPct}
+                color={tileColor(cell.letter)}
+                shade={tileShade(cell.letter)}
+                isSelected={selectedSet.has(cell.id)}
+                isError={errorTileId === cell.id}
+                isHint={hintCellId === cell.id}
+                isTapOk={tapOkTileId === cell.id}
+                hintBadge={t.hintBadge}
+                disabled={!!isMatchEnded}
+                onTap={onTapTile}
+              />
             );
           }),
         )}
 
-        {wordCompleteFx && wordCompleteFx.tiles.length > 0 && (
+        {wordCompleteFx && wordCompleteFx.tiles.length > 0 && !minimalFx && (
           <WordCompleteBurst key={wordCompleteFx.runId} fx={wordCompleteFx} language={gameLanguage} />
         )}
       </div>

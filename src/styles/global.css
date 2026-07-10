@@ -5249,25 +5249,31 @@ button {
 .grid-tile {
   position: absolute;
   border: none;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: clamp(22px, 6.5vmin, 36px);
   font-weight: 900;
-  color: #0b0b18;
+  color: #1a1030;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--tile-c1, #4fc3f7);
+  background-color: var(--tile-c1, #5ad1ff);
   background-image:
-    linear-gradient(165deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, 0.06) 100%),
-    linear-gradient(135deg, var(--tile-c1, #4fc3f7) 0%, var(--tile-c2, #0288d1) 100%);
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.12) 22%,
+      rgba(255, 255, 255, 0) 48%,
+      rgba(0, 0, 0, 0.08) 100%
+    ),
+    linear-gradient(160deg, var(--tile-c1, #5ad1ff) 0%, var(--tile-c2, #1eb8f5) 100%);
   box-shadow:
-    inset 0 2px 2px rgba(255, 255, 255, 0.65),
-    inset 0 -4px 6px rgba(0, 0, 0, 0.16),
-    0 0 16px 2px color-mix(in srgb, var(--tile-glow, transparent) 55%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.12),
+    0 3px 0 color-mix(in srgb, var(--tile-c2, #1eb8f5) 70%, #000 30%),
+    0 5px 12px rgba(0, 0, 0, 0.28);
   /* sub-pixel padding so adjacent tiles have a thin gap */
   padding: 2px;
   /* CSS transition for landed cells collapsing downward */
-  will-change: top;
   transition: box-shadow 0.15s ease;
   touch-action: manipulation;
   cursor: pointer;
@@ -5275,15 +5281,20 @@ button {
   overflow: hidden;
 }
 
+/* Crisp candy specular — small top glint, not a washed-out white blob. */
 .grid-tile__shine {
   position: absolute;
-  top: 7%;
-  left: 12%;
-  width: 55%;
-  height: 38%;
+  top: 8%;
+  left: 14%;
+  width: 48%;
+  height: 18%;
   border-radius: 50%;
-  background: radial-gradient(ellipse at 35% 30%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.35) 45%, transparent 75%);
-  transform: rotate(-15deg);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.35) 55%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 
@@ -5298,7 +5309,7 @@ button {
 
 .grid-tile .letter-glyph {
   position: relative;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45), 0 -1px 1px rgba(0, 0, 0, 0.22);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .grid-tile:active {
@@ -5312,7 +5323,8 @@ button {
 }
 
 .grid-tile--landed {
-  transition: top 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s, box-shadow 0.15s ease, filter 0.15s ease, transform 0.1s ease-out;
+  /* Aggressive ease-in: brief hang baked into the curve, then a hard drop — no delay. */
+  transition: top 0.4s cubic-bezier(0.7, 0, 0.9, 0.15), box-shadow 0.15s ease, filter 0.15s ease, transform 0.1s ease-out;
 }
 
 .grid-tile--selected {
@@ -5321,7 +5333,8 @@ button {
   box-shadow:
     inset 0 0 14px rgba(0, 0, 0, 0.42),
     0 2px 8px rgba(0, 0, 0, 0.35);
-  filter: grayscale(0.9) brightness(0.62) saturate(0.45);
+  /* Darken via overlay (::after) instead of filter — filter forces a
+     full-tile paint layer and is costly on mobile GPUs. */
   z-index: 1;
   cursor: default;
 }
@@ -5331,7 +5344,7 @@ button {
   position: absolute;
   inset: 0;
   border-radius: 8px;
-  background: rgba(11, 11, 24, 0.28);
+  background: rgba(11, 11, 24, 0.55);
   pointer-events: none;
 }
 
@@ -5341,7 +5354,6 @@ button {
 }
 
 .grid-tile--selected.grid-tile--error {
-  filter: none;
   animation: tile-shake 0.35s ease;
 }
 
@@ -5370,23 +5382,6 @@ button {
   50%  { transform: scale(1.08, 0.94); }
   68%  { transform: scale(0.97, 1.04); }
   84%  { transform: scale(1.02, 0.99); }
-  100% { transform: scale(1, 1); }
-}
-
-.grid-tile--landing-bounce {
-  animation: tile-land-bounce 0.32s ease-out;
-  z-index: 1;
-  /* Fake weight: scales with how many tiles are stacked on top of this exact
-     tile, so two tiles landing in the same refill can bounce differently.
-     Clamped so a tall stack never gets cartoonish. */
-  --bounce-amt: clamp(0.03, calc(0.03 + var(--stack-weight, 0) * 0.02), 0.13);
-}
-
-/* Light impact squash when a falling tile hits its resting row, then settles. */
-@keyframes tile-land-bounce {
-  0%   { transform: scale(1, 1); }
-  25%  { transform: scale(calc(1 + var(--bounce-amt, 0.06)), calc(1 - var(--bounce-amt, 0.06))); }
-  55%  { transform: scale(calc(1 - var(--bounce-amt, 0.06) * 0.55), calc(1 + var(--bounce-amt, 0.06) * 0.55)); }
   100% { transform: scale(1, 1); }
 }
 
@@ -6005,4 +6000,121 @@ button {
 @keyframes pop {
   0%   { transform: scale(1.3); }
   100% { transform: scale(1); }
+}
+
+/* ─── Low-end / reduced-motion FX gate ─────────────────────────────────────
+   Applied via .game-screen--minimal-fx (JS device detection) and also when
+   the user prefers reduced motion. Gameplay stays intact: taps, selection,
+   timers, scoring, and board collapse still work — only cosmetic juice is cut. */
+
+.game-screen--minimal-fx .grid-tile {
+  background-image: linear-gradient(160deg, var(--tile-c1, #5ad1ff) 0%, var(--tile-c2, #1eb8f5) 100%);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--tile-c2, #1eb8f5) 65%, #000 35%);
+}
+
+.game-screen--minimal-fx .grid-tile__shine {
+  display: none;
+}
+
+.game-screen--minimal-fx .grid-tile--landed {
+  transition: top 0.28s cubic-bezier(0.7, 0, 0.9, 0.15);
+}
+
+.game-screen--minimal-fx .grid-tile--tap-ok {
+  animation: none;
+}
+
+.game-screen--minimal-fx .grid-tile--error {
+  animation: none;
+}
+
+.game-screen--minimal-fx .grid-tile--hint {
+  animation: none;
+  filter: none;
+  box-shadow: 0 0 0 3px rgba(255, 241, 118, 0.85);
+}
+
+.game-screen--minimal-fx .grid-tile--hint::before {
+  display: none;
+}
+
+.game-screen--minimal-fx .grid-tile__hint-badge {
+  animation: none;
+}
+
+.game-screen--minimal-fx .target-word-letter--current,
+.game-screen--minimal-fx .target-word-letter--urgent {
+  animation: none;
+}
+
+.game-screen--minimal-fx .word-timer-bar__fill {
+  box-shadow: none;
+}
+
+.game-screen--minimal-fx .word-timer-bar--urgent .word-timer-bar__fill {
+  animation: word-timer-drain var(--word-duration, 5s) linear forwards;
+  animation-delay: calc(-1 * var(--word-start-elapsed, 0ms));
+}
+
+.game-screen--minimal-fx .word-timer-bar--overtime {
+  animation: none;
+}
+
+.game-screen--minimal-fx .hud-score--overtime,
+.game-screen--minimal-fx .vs-card-score--overtime {
+  animation: none;
+}
+
+.game-screen--minimal-fx .grid-arena--shuffling {
+  animation: none;
+}
+
+.game-screen--minimal-fx .grid-tile--celebration {
+  animation: none !important;
+  filter: none !important;
+}
+
+.game-screen--minimal-fx .grid-tile--celebration::after {
+  display: none;
+}
+
+.game-screen--minimal-fx .victory-fireworks,
+.game-screen--minimal-fx .victory-confetti {
+  display: none;
+}
+
+.game-screen--minimal-fx .confirm-overlay,
+.game-screen--minimal-fx .victory-overlay,
+.game-screen--minimal-fx .mp-end-overlay {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-tile__shine {
+    display: none;
+  }
+
+  .grid-tile--tap-ok,
+  .grid-tile--error,
+  .grid-tile--hint,
+  .grid-tile__hint-badge,
+  .target-word-letter--current,
+  .target-word-letter--urgent {
+    animation: none !important;
+  }
+
+  .grid-tile--hint {
+    filter: none;
+    box-shadow: 0 0 0 3px rgba(255, 241, 118, 0.85);
+  }
+
+  .grid-tile--hint::before {
+    display: none;
+  }
+
+  .victory-fireworks,
+  .victory-confetti {
+    display: none;
+  }
 }
