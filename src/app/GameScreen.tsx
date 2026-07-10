@@ -736,13 +736,15 @@ export function GameScreen({
   const [doubleChipFlash, setDoubleChipFlash] = useState(false);
   const [streakChipPop, setStreakChipPop] = useState(false);
 
-  // Refilled tiles have no prior DOM `top` to transition from, so a naive mount
-  // paints them on their final row. Park them above the board on the *first*
-  // committed render (setState-during-render), then release after a frame so
-  // the CSS `top` transition slides them in. useEffect was too late (post-paint)
-  // and depending on whole `player` let score/overtime updates cancel the fall.
+  // Refilled tiles have no prior DOM `top` to transition from. Detect new ids in
+  // useLayoutEffect (before paint), park them above the board, then release after
+  // a frame so the CSS `top` transition slides them in. Only depends on columns
+  // so score/overtime updates don't cancel an in-flight fall.
   const playerColumns = player?.columns;
-  if (playerColumns !== undefined && playerColumns !== columnsForSpawnRef.current) {
+  useLayoutEffect(() => {
+    if (playerColumns === undefined) return;
+    if (playerColumns === columnsForSpawnRef.current) return;
+
     const prevColumns = columnsForSpawnRef.current;
     columnsForSpawnRef.current = playerColumns;
 
@@ -753,31 +755,32 @@ export function GameScreen({
 
     const known = knownTileIdsRef.current;
     knownTileIdsRef.current = currentIds;
+    if (known === null || prevColumns === null) return;
 
-    if (known !== null && prevColumns !== null) {
-      const spawns: { id: string; topPct: number }[] = [];
-      for (const col of playerColumns) {
-        let newCount = 0;
-        while (newCount < col.length && !known.has(col[col.length - 1 - newCount].id)) {
-          newCount++;
-        }
-        for (let i = 0; i < newCount; i++) {
-          const rowFromBottom = col.length - newCount + i;
-          const rowFromTop = gridRows - 1 - rowFromBottom;
-          spawns.push({ id: col[rowFromBottom].id, topPct: (rowFromTop - newCount) * rowPct });
-        }
+    const spawns: { id: string; topPct: number }[] = [];
+    for (const col of playerColumns) {
+      let newCount = 0;
+      while (newCount < col.length && !known.has(col[col.length - 1 - newCount].id)) {
+        newCount++;
       }
-
-      // Skip full-board resets (new match); only animate incremental refills.
-      if (spawns.length > 0 && spawns.length < known.size) {
-        const parked = new Map(spawnTopOverrides);
-        for (const spawn of spawns) parked.set(spawn.id, spawn.topPct);
-        setSpawnTopOverrides(parked);
-      } else if (spawnTopOverrides.size > 0) {
-        setSpawnTopOverrides(new Map());
+      for (let i = 0; i < newCount; i++) {
+        const rowFromBottom = col.length - newCount + i;
+        const rowFromTop = gridRows - 1 - rowFromBottom;
+        spawns.push({ id: col[rowFromBottom].id, topPct: (rowFromTop - newCount) * rowPct });
       }
     }
-  }
+
+    // Skip full-board resets (new match); only animate incremental refills.
+    if (spawns.length > 0 && spawns.length < known.size) {
+      setSpawnTopOverrides(prev => {
+        const parked = new Map(prev);
+        for (const spawn of spawns) parked.set(spawn.id, spawn.topPct);
+        return parked;
+      });
+    } else {
+      setSpawnTopOverrides(prev => (prev.size === 0 ? prev : new Map()));
+    }
+  }, [playerColumns, gridRows, rowPct]);
 
   useLayoutEffect(() => {
     if (spawnTopOverrides.size === 0) return;
@@ -1346,7 +1349,9 @@ export function GameScreen({
   );
 
   const handleTapTileRef = useRef(handleTapTile);
-  handleTapTileRef.current = handleTapTile;
+  useLayoutEffect(() => {
+    handleTapTileRef.current = handleTapTile;
+  });
   const onTapTile = useCallback((id: string, e: React.PointerEvent<HTMLButtonElement>) => {
     handleTapTileRef.current(id, e);
   }, []);
