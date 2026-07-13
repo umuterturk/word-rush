@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { buildPwaManifest, pwaManifestIcons, pwaManifestScreenshots } from './src/app/pwaManifest'
 
-const scope = '/'
+// Firebase serves from the domain root ('/'); GitHub Pages serves from a
+// project subpath, so its workflow sets VITE_BASE=/word-rush/ before building.
+const scope = process.env.VITE_BASE ?? '/'
 
 export default defineConfig({
   plugins: [
@@ -31,5 +33,5 @@ export default defineConfig({
       },
     }),
   ],
-  base: '/',
+  base: scope,
 })
