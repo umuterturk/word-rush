@@ -3,6 +3,8 @@ import { useI18n } from '../i18n';
 
 interface Props {
   onComplete: () => void;
+  /** Word language of the match, which in 1v1 is the creator's, not the viewer's. */
+  language: 'tr' | 'en';
   opponentName?: string;
   /** Hold the countdown until word data is ready. */
   paused?: boolean;
@@ -11,7 +13,7 @@ interface Props {
 const COUNTDOWN_VALUES = [3, 2, 1] as const;
 const STEP_DURATION_MS = 667;
 
-export function CountdownScreen({ onComplete, opponentName, paused = false }: Props) {
+export function CountdownScreen({ onComplete, language, opponentName, paused = false }: Props) {
   const [step, setStep] = useState(0);
   const { t } = useI18n();
   const onCompleteRef = useRef(onComplete);
@@ -45,7 +47,9 @@ export function CountdownScreen({ onComplete, opponentName, paused = false }: Pr
           </div>
         )}
         <div className="countdown-target-label">{t.gameTitle}</div>
-        <div className="countdown-subtitle">{t.countdownSubtitle}</div>
+        <div className="countdown-subtitle">
+          {language === 'en' ? t.countdownSubtitleEn : t.countdownSubtitleTr}
+        </div>
         {countdownValue !== undefined && (
           <div key={countdownValue} className="countdown-number">
             {countdownValue}

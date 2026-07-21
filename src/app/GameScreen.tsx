@@ -27,7 +27,7 @@ import {
   type PaletteId,
   type TilePalette,
 } from './tilePalettes';
-import { letterColorSlot, TILE_SLOT_LEGEND } from './letterColorMap';
+import { letterColorSlot, tileSlotLegend } from './letterColorMap';
 import {
   SOLO_VICTORY_WAIT_MS,
   CELEBRATION_STAGGER_MS,
@@ -89,17 +89,21 @@ function formatTime(ms: number): string {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
-function tileColorsForLetter(letter: string, palette: TilePalette): { c1: string; c2: string } {
-  const slot = letterColorSlot(letter);
+function tileColorsForLetter(
+  letter: string,
+  palette: TilePalette,
+  language: 'tr' | 'en',
+): { c1: string; c2: string } {
+  const slot = letterColorSlot(letter, language);
   return palette.tileSlots[slot] ?? palette.tileSlots[0];
 }
 
-function tileColor(letter: string, palette: TilePalette): string {
-  return tileColorsForLetter(letter, palette).c1;
+function tileColor(letter: string, palette: TilePalette, language: 'tr' | 'en'): string {
+  return tileColorsForLetter(letter, palette, language).c1;
 }
 
-function tileShade(letter: string, palette: TilePalette): string {
-  return tileColorsForLetter(letter, palette).c2;
+function tileShade(letter: string, palette: TilePalette, language: 'tr' | 'en'): string {
+  return tileColorsForLetter(letter, palette, language).c2;
 }
 
 /** Isolated letter node — immune to WebView auto-translate rewriting İ → "ben". */
@@ -888,7 +892,7 @@ export function GameScreen({
               widthPct: cellPos.widthPct,
               heightPct: cellPos.heightPct,
               letter: cell.letter,
-              color: tileColor(cell.letter, palette),
+              color: tileColor(cell.letter, palette, gameLanguage),
             }];
           });
       const scoreBefore = player.score;
@@ -1424,7 +1428,7 @@ export function GameScreen({
             })}
           </div>
           <div className="letter-color-legend" aria-label="Letter color map">
-            {TILE_SLOT_LEGEND.map(entry => {
+            {tileSlotLegend(gameLanguage).map(entry => {
               const slotColor = palette.tileSlots[entry.slot]?.c1 ?? '#888';
               return (
                 <span key={entry.slot} className="letter-color-legend__item" title={entry.label}>
@@ -1708,8 +1712,8 @@ export function GameScreen({
                       top: `${rowFromTop * rowPct}%`,
                       width: `${colPct}%`,
                       height: `${rowPct}%`,
-                      '--tile-c1': tileColor(cell.letter, palette),
-                      '--tile-c2': tileShade(cell.letter, palette),
+                      '--tile-c1': tileColor(cell.letter, palette, gameLanguage),
+                      '--tile-c2': tileShade(cell.letter, palette, gameLanguage),
                       '--celebration-delay': `${delay}ms`,
                     } as React.CSSProperties}
                   >
@@ -1734,8 +1738,8 @@ export function GameScreen({
                 topPct={topPct}
                 widthPct={colPct}
                 heightPct={rowPct}
-                color={tileColor(cell.letter, palette)}
-                shade={tileShade(cell.letter, palette)}
+                color={tileColor(cell.letter, palette, gameLanguage)}
+                shade={tileShade(cell.letter, palette, gameLanguage)}
                 isSelected={selectedSet.has(cell.id)}
                 isError={errorTileId === cell.id}
                 isHint={hintCellId === cell.id}

@@ -310,6 +310,9 @@ describe('pickTargetWord', () => {
 });
 
 describe('calculateWordDuration', () => {
+  /** Past the last warm-up slot so duration math is not offset by bonus ms. */
+  const pastWarmup = WARMUP_BONUS_MS.length;
+
   function fullBoardColumns() {
     const letters = 'abcde'.repeat(Math.ceil((GRID_COLS * GRID_ROWS) / 5)).slice(0, GRID_COLS * GRID_ROWS);
     const columns = Array.from({ length: GRID_COLS }, () => [] as { id: string; letter: string }[]);
@@ -322,7 +325,7 @@ describe('calculateWordDuration', () => {
   it('gives ~12s on full board when letter scarcity is neutral', () => {
     const columns = fullBoardColumns();
     const word = 'abcde';
-    const duration = calculateWordDuration(word, columns, SECONDS_PER_LETTER, 0, true, 3);
+    const duration = calculateWordDuration(word, columns, SECONDS_PER_LETTER, 0, true, pastWarmup);
     const boardDensity = 1;
     const expected =
       word.length *
@@ -338,7 +341,7 @@ describe('calculateWordDuration', () => {
   it('uses baseline density on an empty board with a min-duration floor', () => {
     const emptyColumns = Array.from({ length: GRID_COLS }, () => []);
     const word = 'abcde';
-    const duration = calculateWordDuration(word, emptyColumns, SECONDS_PER_LETTER, 0, true, 3);
+    const duration = calculateWordDuration(word, emptyColumns, SECONDS_PER_LETTER, 0, true, pastWarmup);
     const calculated =
       word.length *
       SECONDS_PER_LETTER *
@@ -357,8 +360,8 @@ describe('calculateWordDuration', () => {
       { id: '4', letter: 'b' },
       { id: '5', letter: 'c' },
     ]];
-    const scarce = calculateWordDuration('abc', columns, SECONDS_PER_LETTER, 0, true, 3);
-    const abundant = calculateWordDuration('aaa', columns, SECONDS_PER_LETTER, 0, true, 3);
+    const scarce = calculateWordDuration('abc', columns, SECONDS_PER_LETTER, 0, true, pastWarmup);
+    const abundant = calculateWordDuration('aaa', columns, SECONDS_PER_LETTER, 0, true, pastWarmup);
     expect(scarce).toBeGreaterThan(abundant);
   });
 
@@ -368,7 +371,7 @@ describe('calculateWordDuration', () => {
       { word: 'abcde', columns: fullBoardColumns() },
     ];
     for (const { word, columns } of cases) {
-      const duration = calculateWordDuration(word, columns, SECONDS_PER_LETTER, 0, true, 3);
+      const duration = calculateWordDuration(word, columns, SECONDS_PER_LETTER, 0, true, pastWarmup);
       const minDuration = word.length * 0.8 * SECONDS_PER_LETTER * 1000;
       expect(duration).toBeGreaterThanOrEqual(minDuration);
     }
@@ -376,36 +379,38 @@ describe('calculateWordDuration', () => {
 
   it('adds extra time for pity after auto-skips', () => {
     const columns = fullBoardColumns();
-    const base = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 3);
-    const withPity = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 2, true, 3);
+    const base = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, pastWarmup);
+    const withPity = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 2, true, pastWarmup);
     expect(withPity).toBeCloseTo(base * pityTimeMultiplier(2), 0);
     expect(withPity).toBeGreaterThan(base);
   });
 
   it('excludes pity from scoring baseline', () => {
     const columns = fullBoardColumns();
-    const baseline = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, false, 3);
-    const withPityTimer = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 3, true, 3);
-    expect(baseline).toBe(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 3));
+    const baseline = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, false, pastWarmup);
+    const withPityTimer = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 3, true, pastWarmup);
+    expect(baseline).toBe(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, pastWarmup));
     expect(withPityTimer).toBeGreaterThan(baseline);
   });
 
-  it('adds warm-up bonus for the first three words (timer only)', () => {
+  it('adds warm-up bonus for early words (timer only)', () => {
     const columns = fullBoardColumns();
     const base = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, false, 0);
-    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 0)).toBe(base + WARMUP_BONUS_MS[0]);
-    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 1)).toBe(base + WARMUP_BONUS_MS[1]);
-    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 2)).toBe(base + WARMUP_BONUS_MS[2]);
-    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 3)).toBe(base);
+    for (let i = 0; i < WARMUP_BONUS_MS.length; i++) {
+      expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, i)).toBe(
+        base + WARMUP_BONUS_MS[i],
+      );
+    }
+    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, pastWarmup)).toBe(base);
     expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, false, 0)).toBe(base);
   });
 
   it('applies solo difficulty time multiplier when pity is enabled', () => {
     const columns = fullBoardColumns();
-    const base = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 3);
-    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 3, 2)).toBeCloseTo(base * 2, 0);
-    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, 3, 4)).toBeCloseTo(base * 4, 0);
-    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, false, 3, 4)).toBe(base);
+    const base = calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, pastWarmup);
+    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, pastWarmup, 2)).toBeCloseTo(base * 2, 0);
+    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, true, pastWarmup, 4)).toBeCloseTo(base * 4, 0);
+    expect(calculateWordDuration('abcde', columns, SECONDS_PER_LETTER, 0, false, pastWarmup, 4)).toBe(base);
   });
 });
 

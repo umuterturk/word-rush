@@ -32,6 +32,8 @@ jobs:
 
       - name: Build
         run: npm run build:gh-pages
+        env:
+          VITE_ENABLE_ENGLISH: 'true'
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

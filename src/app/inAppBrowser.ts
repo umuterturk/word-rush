@@ -8,6 +8,20 @@ export interface InAppBrowserInfo {
   isInApp: boolean;
 }
 
+/**
+ * Our own Android wrapper appends "YazYazApp/<version>" to the User-Agent.
+ *
+ * It has to be told apart from a social in-app browser: both are Android
+ * WebViews reporting "wv", but those embeds use throwaway storage that breaks
+ * progress and login, whereas this one *is* the app. Set in MainActivity.java.
+ */
+const NATIVE_SHELL_UA = /\bYazYazApp\//;
+
+/** True when the page is running inside our own Android app shell. */
+export function isNativeAppShell(): boolean {
+  return NATIVE_SHELL_UA.test(navigator.userAgent);
+}
+
 function isStandalone(): boolean {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -16,6 +30,9 @@ function isStandalone(): boolean {
 }
 
 export function detectInAppBrowser(): InAppBrowserInfo {
+  // Checked before the "wv" test below, which our own shell would otherwise
+  // match — sending users of the installed app out to Chrome.
+  if (isNativeAppShell()) return { kind: 'other', isInApp: false };
   if (isStandalone()) return { kind: 'other', isInApp: false };
 
   const ua = navigator.userAgent;

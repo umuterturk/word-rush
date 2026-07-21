@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Opaque theme for the WebView activity.
+
+        The status and navigation bars stay visible and colored, matching what the
+        TWA did. That is deliberate: the stylesheet uses env(safe-area-inset-*)
+        with sensible px fallbacks, so keeping the app out of the cutout area
+        means the fallbacks apply and the layout is unchanged.
+    -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_screen</item>
+        <item name="android:statusBarColor">@color/colorPrimary</item>
+        <item name="android:navigationBarColor">@color/navigationColor</item>
+        <!--
+            The game ships its own dark palette (color-scheme: dark). Without this,
+            WebView on API 29-32 may additionally apply algorithmic darkening and
+            wash out the tile colors. Ignored below API 29, and already the default
+            at targetSdk 33+, but set explicitly so it cannot regress.
+        -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

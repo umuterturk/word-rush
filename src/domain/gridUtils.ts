@@ -501,7 +501,7 @@ export function pityTimeMultiplier(pityTimeouts: number): number {
   return 1 + stacks * PITY_TIME_BONUS_PER_TIMEOUT;
 }
 
-/** Flat bonus ms for early words (1st +2s, 2nd +1s, 3rd +0.5s). */
+/** Flat bonus ms for early words (see WARMUP_BONUS_MS). */
 export function warmupTimeBonusMs(wordsCompleted: number): number {
   return WARMUP_BONUS_MS[wordsCompleted] ?? 0;
 }

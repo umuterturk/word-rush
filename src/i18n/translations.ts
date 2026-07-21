@@ -44,7 +44,10 @@ export interface Translations {
 
   // Countdown
   countdown1v1: string;
-  countdownSubtitle: string;
+  /** Countdown blurb, one per word language: a match uses the creator's
+   *  language, which is not always the viewer's UI language. */
+  countdownSubtitleTr: string;
+  countdownSubtitleEn: string;
 
   // Game screen
   score: string;
@@ -245,7 +248,7 @@ export const translations: Record<Language, Translations> = {
   en: {
     // Start screen
     startBadge: 'TAP LETTERS · SPELL TURKISH WORDS',
-    gameTitle: 'WORD RUSH',
+    gameTitle: 'YAZYAZ',
     gameSubtitle: 'clear the board · 5 refills',
     best: 'BEST',
     yourBest: 'YOUR BEST',
@@ -286,7 +289,8 @@ export const translations: Record<Language, Translations> = {
 
     // Countdown
     countdown1v1: '1 VS 1',
-    countdownSubtitle: 'spell Turkish words · faster wins',
+    countdownSubtitleTr: 'spell Turkish words · faster wins',
+    countdownSubtitleEn: 'spell English words · faster wins',
 
     // Game screen
     score: 'SCORE',
@@ -448,7 +452,7 @@ export const translations: Record<Language, Translations> = {
 
     // Install
     installEyebrow: 'GET THE APP',
-    installTitle: 'Install Word Rush',
+    installTitle: 'Install YazYaz',
     installSubtitle: 'Full-screen play · one tap from your home screen',
     installHint: 'Add to your home screen for quick access.',
     installStepIosShare: 'Tap the Share button',
@@ -477,8 +481,8 @@ export const translations: Record<Language, Translations> = {
     inAppBrowserRedirecting: 'Opening Chrome…',
     inAppBrowserLinkCopied: 'Link copied — paste it in Chrome.',
 
-    pwaName: 'Word Rush',
-    pwaDescription: 'Tap falling letters to spell Turkish words against the clock.',
+    pwaName: 'YazYaz',
+    pwaDescription: 'Tap falling letters to spell words against the clock.',
   },
   tr: {
     // Start screen
@@ -524,7 +528,8 @@ export const translations: Record<Language, Translations> = {
 
     // Countdown
     countdown1v1: '1\'E 1',
-    countdownSubtitle: 'türkçe kelime yaz · hızlı olan kazanır',
+    countdownSubtitleTr: 'türkçe kelime yaz · hızlı olan kazanır',
+    countdownSubtitleEn: 'ingilizce kelime yaz · hızlı olan kazanır',
 
     // Game screen
     score: 'PUAN',

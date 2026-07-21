@@ -16,8 +16,8 @@ export default defineConfig({
       manifest: {
         ...buildPwaManifest(
           {
-            pwaName: 'Word Rush',
-            pwaDescription: 'Tap falling letters to spell Turkish words against the clock.',
+            pwaName: 'YazYaz',
+            pwaDescription: 'Tap falling letters to spell words against the clock.',
           },
           scope,
         ),

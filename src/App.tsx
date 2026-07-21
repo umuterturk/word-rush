@@ -957,6 +957,7 @@ export default function App() {
       <>
         <CountdownScreen
           onComplete={handleCountdownComplete}
+          language={matchLanguage}
           opponentName={isMultiplayer ? mp.opponentName : undefined}
           paused={!wordsReady}
         />
