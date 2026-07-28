@@ -227,7 +227,7 @@ const CONFETTI_COLORS = ['#ffd54f', '#81c784', '#ce93d8', '#4fc3f7', '#ff8a65', 
 const WORD_COMPLETE_FX_MS = 2000;
 const SCORE_COUNT_MS = 500;
 const HUD_FX_HIDE_DELAY_MS = 1400;
-const TAP_OK_MS = 420;
+const TAP_OK_MS = 280;
 
 interface BonusCallout {
   kind: 'fast' | 'streak' | 'double';

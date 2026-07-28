@@ -4104,14 +4104,12 @@ button {
   padding: 3px 8px;
 }
 
-/* Jelly flight: stretches tall while rising, squashes on landing, then wobbles to rest. */
+/* Smooth float-in without squash/stretch distortion. */
 @keyframes hud-float-in {
-  0%   { opacity: 0; transform: translateX(-50%) translateY(18px) scale(0.7, 0.55); }
-  40%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(0.92, 1.28); }
-  60%  { transform: translateX(-50%) translateY(2px) scale(1.14, 0.86); }
-  78%  { transform: translateX(-50%) translateY(-1.5px) scale(0.95, 1.07); }
-  92%  { transform: translateX(-50%) translateY(0.5px) scale(1.02, 0.98); }
-  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1, 1); }
+  0%   { opacity: 0; transform: translateX(-50%) translateY(14px) scale(0.86); }
+  45%  { opacity: 1; transform: translateX(-50%) translateY(-4px) scale(1.05); }
+  70%  { transform: translateX(-50%) translateY(1px) scale(0.99); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 }
 
 @keyframes hud-float-drift {
@@ -4202,19 +4200,17 @@ button {
 }
 
 @keyframes hud-bonus-pop {
-  0%   { transform: scale(0.55, 0.4) translateY(10px); opacity: 0; }
-  40%  { transform: scale(0.85, 1.25) translateY(-3px); opacity: 1; }
-  62%  { transform: scale(1.15, 0.85) translateY(1px); }
-  80%  { transform: scale(0.96, 1.06) translateY(-0.5px); }
-  100% { transform: scale(1, 1) translateY(0); opacity: 1; }
+  0%   { transform: scale(0.72) translateY(8px); opacity: 0; }
+  45%  { transform: scale(1.08) translateY(-2px); opacity: 1; }
+  75%  { transform: scale(0.98) translateY(0.5px); }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
 @keyframes hud-bonus-pop-strong {
-  0%   { transform: scale(0.5, 0.32) translateY(12px); opacity: 0; }
-  38%  { transform: scale(0.88, 1.32) translateY(-4px); opacity: 1; }
-  58%  { transform: scale(1.22, 0.8) translateY(1.5px); }
-  78%  { transform: scale(0.94, 1.09) translateY(-0.5px); }
-  100% { transform: scale(1, 1) translateY(0); opacity: 1; }
+  0%   { transform: scale(0.66) translateY(10px); opacity: 0; }
+  42%  { transform: scale(1.12) translateY(-3px); opacity: 1; }
+  72%  { transform: scale(0.98) translateY(0.5px); }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
 .hud-label {
@@ -5385,8 +5381,8 @@ button {
 }
 
 .grid-tile:active {
-  opacity: 0.92;
-  transform: translate3d(0, var(--slide-y, 0%), 0) scale(1.14, 0.82);
+  opacity: 0.94;
+  transform: translate3d(0, var(--slide-y, 0%), 0) scale(0.94);
 }
 
 .grid-tile--falling {
@@ -5431,7 +5427,7 @@ button {
 }
 
 .grid-tile--selected:active {
-  transform: translate3d(0, var(--slide-y, 0%), 0);
+  transform: translate3d(0, var(--slide-y, 0%), 0) scale(0.96);
   opacity: 1;
 }
 
@@ -5450,21 +5446,23 @@ button {
 }
 
 .grid-tile--tap-ok {
-  animation: tile-tap-ok 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: tile-tap-ok 0.26s ease-out both;
   outline: 2px solid rgba(129, 199, 132, 0.85);
   outline-offset: 1px;
   z-index: 2;
 }
 
-/* Squash-and-stretch jelly wobble, like a finger poking into a gumdrop. */
+/* Simple uniform pop — compositor-only, no asymmetric jelly (WebView-safe). */
 @keyframes tile-tap-ok {
-  0%   { transform: scale(0.8, 1.22); }
-  15%  { transform: scale(1.22, 0.8); }
-  32%  { transform: scale(0.9, 1.12); }
-  50%  { transform: scale(1.08, 0.94); }
-  68%  { transform: scale(0.97, 1.04); }
-  84%  { transform: scale(1.02, 0.99); }
-  100% { transform: scale(1, 1); }
+  0% {
+    transform: translate3d(0, var(--slide-y, 0%), 0) scale(0.94);
+  }
+  45% {
+    transform: translate3d(0, var(--slide-y, 0%), 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(0, var(--slide-y, 0%), 0) scale(1);
+  }
 }
 
 @keyframes tile-shake {
