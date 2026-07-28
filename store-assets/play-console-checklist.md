@@ -46,7 +46,7 @@ Feature graphic (keep unless redesigning): [`yazyaz-feature-graphic.png`](./yazy
 
 - [ ] App title: `YazYaz: Kelime Oyunu` (≤30 chars)
 - [ ] Category: Word / Puzzle (or Games → Word)
-- [ ] Privacy policy URL points to live `/privacy.html`
+- [ ] Privacy policy URL: `https://word-rush-b1a7d.firebaseapp.com/privacy.html`
 - [ ] Contact email: `yumogamesco@gmail.com`
 
 ---

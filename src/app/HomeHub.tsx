@@ -41,7 +41,7 @@ export function HomeHub({
   onPlayWithFriend,
   onDevGrantRandomBadges,
 }: Props) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [selectedBadge, setSelectedBadge] = useState<HomeEarnedBadge | null>(null);
   const earned = useMemo(() => earnedBadgesForHome(badgeStats), [badgeStats]);
   const visibleTrophies = earned.slice(0, HOME_TROPHY_CAP);
@@ -87,7 +87,11 @@ export function HomeHub({
         <div className="home-hub__stack">
         <header className="home-hub__header">
           <div className="home-hub__title-wrap">
-            <h1 className="home-hub__title">{t.gameTitle}</h1>
+            <h1
+              className={`home-hub__title${language === 'en' ? ' home-hub__title--en' : ''}`}
+            >
+              {t.gameTitle}
+            </h1>
             <div className="home-hub__title-glow" aria-hidden="true" />
           </div>
         </header>

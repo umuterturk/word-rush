@@ -52,7 +52,7 @@ YazYaz, tahtadaki harflere sırayla dokunarak hedef kelimeyi yazdığın hızlı
 Harf bulmaca, kelime yarışması ve düello heyecanını tek uygulamada bul. YazYaz, hem solo hem arkadaşla oynanan en hızlı Türkçe kelime oyunudur.
 
 📩 İletişim: yumogamesco@gmail.com
-🔒 Gizlilik: yazyaz.app/privacy
+🔒 Gizlilik: word-rush-b1a7d.firebaseapp.com/privacy.html
 ```
 
 ---
@@ -82,7 +82,7 @@ Secondary: hızlı kelime, harf tahtası, solo mod, düello, rekor kır, kelime 
 - [ ] Paste short description
 - [ ] Paste full description
 - [ ] Set category: Games → Word
-- [ ] Verify privacy policy URL: `https://yazyaz.app/privacy`
+- [ ] Verify privacy policy URL: `https://word-rush-b1a7d.firebaseapp.com/privacy.html`
 - [ ] Check contact email: `yumogamesco@gmail.com`
 - [ ] Upload new screenshots (see `screenshot-spec.md`)
 - [ ] Review feature graphic (`store-assets/yazyaz-feature-graphic.png`)

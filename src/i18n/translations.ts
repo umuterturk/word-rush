@@ -279,8 +279,8 @@ export interface Translations {
 export const translations: Record<Language, Translations> = {
   en: {
     // Start screen
-    startBadge: 'TAP LETTERS · SPELL TURKISH WORDS',
-    gameTitle: 'YAZYAZ',
+    startBadge: 'TAP LETTERS · SPELL ENGLISH WORDS',
+    gameTitle: 'WordRush',
     gameSubtitle: 'clear the board · 5 refills',
     best: 'BEST',
     yourBest: 'YOUR BEST',
@@ -479,12 +479,12 @@ export const translations: Record<Language, Translations> = {
     cancel: 'CANCEL',
 
     // Share
-    shareTitle: 'YazYaz — 1v1 Challenge',
+    shareTitle: 'Word Rush — 1v1 Challenge',
     shareText: "Think you can beat me? Prove it. 😏🔥",
 
     // Install
     installEyebrow: 'GET THE APP',
-    installTitle: 'Install YazYaz',
+    installTitle: 'Install Word Rush',
     installSubtitle: 'Full-screen play · one tap from your home screen',
     installHint: 'Add to your home screen for quick access.',
     installStepIosShare: 'Tap the Share button',
@@ -513,19 +513,19 @@ export const translations: Record<Language, Translations> = {
     inAppBrowserRedirecting: 'Opening Chrome…',
     inAppBrowserLinkCopied: 'Link copied — paste it in Chrome.',
 
-    pwaName: 'YazYaz',
-    pwaDescription: 'Tap falling letters to spell words against the clock.',
+    pwaName: 'Word Rush',
+    pwaDescription: 'Tap letters in order to spell English words against the clock.',
 
     // Settings
     settingsTitle: 'SETTINGS',
-    settingsRate: 'Rate YazYaz',
+    settingsRate: 'Rate Word Rush',
     settingsTutorial: 'Replay Tutorial',
     settingsFeedback: 'Send Feedback',
     settingsLanguage: 'Language',
     settingsClose: 'CLOSE',
 
     // Review prompt
-    reviewPromptTitle: 'Enjoying YazYaz?',
+    reviewPromptTitle: 'Enjoying Word Rush?',
     reviewPromptMessage: 'A quick rating helps more players discover the game — and it means the world to us.',
     reviewPromptRate: 'RATE NOW',
     reviewPromptLater: 'Not now',

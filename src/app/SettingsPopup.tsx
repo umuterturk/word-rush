@@ -46,7 +46,7 @@ export function SettingsPopup({ onClose, onReplayTutorial }: Props) {
 
           <a
             className="settings-row"
-            href="mailto:yumogamesco@gmail.com?subject=YazYaz%20Feedback"
+            href={`mailto:yumogamesco@gmail.com?subject=${encodeURIComponent(`${t.pwaName} Feedback`)}`}
             onClick={onClose}
           >
             <span className="settings-row__icon" aria-hidden="true">✉️</span>

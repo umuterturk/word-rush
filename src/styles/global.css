@@ -194,12 +194,18 @@ button {
   font-weight: 900;
   letter-spacing: 5px;
   line-height: 0.95;
+  white-space: nowrap;
   background: linear-gradient(180deg, #fff9c4 0%, #ffd54f 38%, #ffb300 72%, #ff8f00 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   filter: drop-shadow(0 4px 18px rgba(255, 179, 0, 0.45));
   animation: home-title-pulse 2.8s ease-in-out infinite;
+}
+
+.home-hub__title--en {
+  font-size: clamp(40px, 12.5vw, 56px);
+  letter-spacing: 1px;
 }
 
 .home-hub__title-glow {
