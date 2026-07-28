@@ -4747,13 +4747,13 @@ button {
   color: #0b0b18;
   transform: translate(-50%, -50%);
   transform-origin: center;
-  animation: word-complete-pop 0.22s cubic-bezier(0.36, 0.07, 0.19, 0.97) var(--explode-delay, 0ms) both;
+  animation: word-complete-pop 0.28s ease-out var(--explode-delay, 0ms) both;
 }
 
 @keyframes word-complete-pop {
   0%   { transform: translate(-50%, -50%) scale(1);    opacity: 1; }
-  30%  { transform: translate(-50%, -50%) scale(1.55); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(0.2);  opacity: 0; }
+  45%  { transform: translate(-50%, -50%) scale(1.35); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.08); opacity: 0; }
 }
 
 .word-complete-burst__ring {
