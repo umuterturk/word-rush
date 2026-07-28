@@ -4741,7 +4741,7 @@ button {
   border-radius: 50%;
   transform: translate(-50%, -50%);
   transform-origin: center;
-  filter: blur(3px);
+  opacity: 0.85;
   animation: word-complete-flash 0.18s ease-out var(--explode-delay, 0ms) both;
 }
 
@@ -5362,25 +5362,23 @@ button {
   background-image:
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.38) 0%,
-      rgba(255, 255, 255, 0.08) 24%,
-      rgba(255, 255, 255, 0) 52%,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0) 42%,
       rgba(0, 0, 0, 0.10) 100%
     ),
     linear-gradient(160deg, var(--tile-c1, #5a9ec8) 0%, var(--tile-c2, #3a7ea8) 100%);
+  /* Flat shadow stack — avoid color-mix() on the hot path (WebView paint tax). */
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.14),
-    0 2px 0 color-mix(in srgb, var(--tile-c2, #3a7ea8) 72%, #000 28%),
-    0 4px 10px rgba(0, 0, 0, 0.28);
-  /* sub-pixel padding so adjacent tiles have a thin gap */
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 2px 0 rgba(0, 0, 0, 0.22),
+    0 3px 8px rgba(0, 0, 0, 0.22);
   padding: 2px;
-  /* CSS transition for landed cells collapsing downward */
   transition: box-shadow 0.15s ease;
   touch-action: manipulation;
   cursor: pointer;
-  position: absolute;
   overflow: hidden;
+  contain: layout style;
+  transform: translate3d(0, var(--slide-y, 0%), 0);
 }
 
 /* Soft game-piece specular — restrained, not candy-gloss. */
@@ -5411,22 +5409,32 @@ button {
 
 .grid-tile .letter-glyph {
   position: relative;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.18);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .grid-tile:active {
   opacity: 0.92;
-  transform: scale(1.14, 0.82);
+  transform: translate3d(0, var(--slide-y, 0%), 0) scale(1.14, 0.82);
 }
 
 .grid-tile--falling {
-  /* falling pieces don't transition top so physics feels instant */
   transition: none;
 }
 
 .grid-tile--landed {
-  /* Aggressive ease-in: brief hang baked into the curve, then a hard drop — no delay. */
-  transition: top 0.4s cubic-bezier(0.7, 0, 0.9, 0.15), box-shadow 0.15s ease, filter 0.15s ease, transform 0.1s ease-out;
+  /* Compositor-only slide — never animate `top` (layout thrash on WebView). */
+  transition: transform 0.36s cubic-bezier(0.7, 0, 0.9, 0.15), box-shadow 0.15s ease;
+}
+
+.grid-tile--slide-hold {
+  transition: none !important;
+}
+
+.grid-tile--sliding {
+  will-change: transform;
+  z-index: 4;
+  pointer-events: none;
+  animation: none !important;
 }
 
 .grid-tile--selected {
@@ -5451,7 +5459,7 @@ button {
 }
 
 .grid-tile--selected:active {
-  transform: none;
+  transform: translate3d(0, var(--slide-y, 0%), 0);
   opacity: 1;
 }
 
@@ -5496,57 +5504,18 @@ button {
 }
 
 .grid-tile--hint {
-  animation: hint-bounce 0.85s ease-in-out infinite;
-  outline: 3px solid #fff;
+  outline: 3px solid #fff176;
   outline-offset: 2px;
   box-shadow:
-    0 0 0 4px rgba(255, 241, 118, 0.7),
-    0 0 24px rgba(255, 241, 118, 0.9),
-    0 0 48px rgba(255, 193, 7, 0.55),
-    inset 0 0 12px rgba(255, 255, 255, 0.35);
+    0 0 0 3px rgba(255, 241, 118, 0.65),
+    0 2px 0 rgba(0, 0, 0, 0.22),
+    0 3px 8px rgba(0, 0, 0, 0.22);
   z-index: 5;
-  filter: brightness(1.12) saturate(1.15);
   overflow: visible;
 }
 
 .grid-tile--hint::before {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border-radius: 12px;
-  border: 2px solid rgba(255, 241, 118, 0.95);
-  animation: hint-ring 1.4s ease-out infinite;
-  pointer-events: none;
-}
-
-@keyframes hint-bounce {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow:
-      0 0 0 4px rgba(255, 241, 118, 0.6),
-      0 0 20px rgba(255, 241, 118, 0.75),
-      0 0 36px rgba(255, 193, 7, 0.45),
-      inset 0 0 10px rgba(255, 255, 255, 0.25);
-  }
-  50% {
-    transform: scale(1.07);
-    box-shadow:
-      0 0 0 6px rgba(255, 241, 118, 0.85),
-      0 0 32px rgba(255, 241, 118, 1),
-      0 0 56px rgba(255, 193, 7, 0.7),
-      inset 0 0 16px rgba(255, 255, 255, 0.45);
-  }
-}
-
-@keyframes hint-ring {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.35);
-    opacity: 0;
-  }
+  display: none;
 }
 
 .grid-tile__hint-badge {
@@ -6111,7 +6080,7 @@ button {
 
 .game-screen--minimal-fx .grid-tile {
   background-image: linear-gradient(160deg, var(--tile-c1, #5ad1ff) 0%, var(--tile-c2, #1eb8f5) 100%);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--tile-c2, #1eb8f5) 65%, #000 35%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
 }
 
 .game-screen--minimal-fx .grid-tile__shine {
@@ -6119,7 +6088,7 @@ button {
 }
 
 .game-screen--minimal-fx .grid-tile--landed {
-  transition: top 0.28s cubic-bezier(0.7, 0, 0.9, 0.15);
+  transition: transform 0.28s cubic-bezier(0.7, 0, 0.9, 0.15);
 }
 
 .game-screen--minimal-fx .grid-tile--tap-ok {

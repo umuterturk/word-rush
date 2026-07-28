@@ -137,6 +137,11 @@ interface GridTileProps {
   isTapOk: boolean;
   hintBadge: string;
   disabled: boolean;
+  /** translateY as % of tile height (FLIP invert). */
+  slideYPct?: number;
+  /** Hold inverted transform with transition disabled before release. */
+  slideHold?: boolean;
+  showShine?: boolean;
   onTap: (id: string, e: React.PointerEvent<HTMLButtonElement>) => void;
 }
 
@@ -156,11 +161,15 @@ const GridTile = memo(function GridTile({
   isTapOk,
   hintBadge,
   disabled,
+  slideYPct,
+  slideHold = false,
+  showShine = false,
   onTap,
 }: GridTileProps) {
+  const sliding = slideYPct !== undefined;
   return (
     <button
-      className={`grid-tile grid-tile--landed${isSelected ? ' grid-tile--selected' : ''}${isError ? ' grid-tile--error' : ''}${isHint ? ' grid-tile--hint' : ''}${isTapOk ? ' grid-tile--tap-ok' : ''}`}
+      className={`grid-tile grid-tile--landed${isSelected ? ' grid-tile--selected' : ''}${isError ? ' grid-tile--error' : ''}${isHint ? ' grid-tile--hint' : ''}${isTapOk ? ' grid-tile--tap-ok' : ''}${sliding ? ' grid-tile--sliding' : ''}${slideHold ? ' grid-tile--slide-hold' : ''}`}
       style={{
         left: `${leftPct}%`,
         top: `${topPct}%`,
@@ -168,11 +177,12 @@ const GridTile = memo(function GridTile({
         height: `${heightPct}%`,
         '--tile-c1': color,
         '--tile-c2': shade,
+        ...(sliding ? { '--slide-y': `${slideYPct}%` } : {}),
       } as React.CSSProperties}
       onPointerDown={disabled ? undefined : e => onTap(id, e)}
       {...TILE_BUTTON_ATTRS}
     >
-      <span className="grid-tile__shine" aria-hidden="true" />
+      {showShine && <span className="grid-tile__shine" aria-hidden="true" />}
       <LetterGlyph letter={letter} language={language} />
       {isHint && <span className="grid-tile__hint-badge">{hintBadge}</span>}
     </button>
@@ -560,9 +570,9 @@ function TileExplosion({
   big: boolean;
   language: 'tr' | 'en';
 }) {
-  const particleCount = big ? 14 : 9;
-  const ringScale = big ? 3.6 : 2.8;
-  const particleDist = big ? 72 : 52;
+  const particleCount = big ? 6 : 4;
+  const ringScale = big ? 3.2 : 2.4;
+  const particleDist = big ? 56 : 40;
   return (
     <div
       className={`word-complete-burst${big ? ' word-complete-burst--big' : ''}`}
@@ -708,9 +718,11 @@ export function GameScreen({
   const [tapOkTileId, setTapOkTileId] = useState<string | null>(null);
   const [hintCellId, setHintCellId] = useState<string | null>(null);
   const [isShuffling, setIsShuffling] = useState(false);
-  const [spawnTopOverrides, setSpawnTopOverrides] = useState<Map<string, number>>(new Map());
-  const knownTileIdsRef = useRef<Set<string> | null>(null);
-  const columnsForSpawnRef = useRef<LandedCell[][] | null>(null);
+  /** FLIP invert: translateY as % of tile height while sliding. */
+  const [slideOffsets, setSlideOffsets] = useState<Map<string, number>>(new Map());
+  const [slideHold, setSlideHold] = useState(false);
+  const prevTopPctByIdRef = useRef<Map<string, number>>(new Map());
+  const columnsForSlideRef = useRef<LandedCell[][] | null>(null);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
   const [showReportConfirm, setShowReportConfirm] = useState(false);
   const [reportedWord, setReportedWord] = useState<string | null>(null);
@@ -733,78 +745,89 @@ export function GameScreen({
   const [doubleChipFlash, setDoubleChipFlash] = useState(false);
   const [streakChipPop, setStreakChipPop] = useState(false);
 
-  // Refilled tiles have no prior DOM `top` to transition from. Detect new ids in
-  // useLayoutEffect (before paint), park them above the board, then release after
-  // a frame so the CSS `top` transition slides them in. Only depends on columns
-  // so score/overtime updates don't cancel an in-flight fall.
+  // Board collapse / refill: animate with compositor-friendly translateY (FLIP),
+  // never CSS `top` — layout transitions drop to ~10fps on Android WebViews.
   const playerColumns = player?.columns;
   useLayoutEffect(() => {
     if (playerColumns === undefined) return;
-    if (playerColumns === columnsForSpawnRef.current) return;
+    if (playerColumns === columnsForSlideRef.current) return;
 
-    const prevColumns = columnsForSpawnRef.current;
-    columnsForSpawnRef.current = playerColumns;
+    const prevColumns = columnsForSlideRef.current;
+    columnsForSlideRef.current = playerColumns;
 
-    const currentIds = new Set<string>();
-    for (const col of playerColumns) {
-      for (const cell of col) currentIds.add(cell.id);
-    }
+    const prevTops = prevTopPctByIdRef.current;
+    const nextTops = new Map<string, number>();
+    const offsets = new Map<string, number>();
+    const knownSize = prevTops.size;
+    const spawnCandidates: { id: string; finalTop: number; spawnTop: number }[] = [];
 
-    const known = knownTileIdsRef.current;
-    knownTileIdsRef.current = currentIds;
-    if (known === null || prevColumns === null) return;
-
-    const spawns: { id: string; topPct: number }[] = [];
     for (const col of playerColumns) {
       let newCount = 0;
-      while (newCount < col.length && !known.has(col[col.length - 1 - newCount].id)) {
-        newCount++;
+      if (prevColumns !== null) {
+        while (newCount < col.length && !prevTops.has(col[col.length - 1 - newCount].id)) {
+          newCount++;
+        }
       }
-      for (let i = 0; i < newCount; i++) {
-        const rowFromBottom = col.length - newCount + i;
+
+      for (let rowFromBottom = 0; rowFromBottom < col.length; rowFromBottom++) {
+        const cell = col[rowFromBottom];
         const rowFromTop = gridRows - 1 - rowFromBottom;
-        spawns.push({ id: col[rowFromBottom].id, topPct: (rowFromTop - newCount) * rowPct });
+        const finalTop = rowFromTop * rowPct;
+        nextTops.set(cell.id, finalTop);
+
+        if (prevColumns === null) continue;
+
+        const prevTop = prevTops.get(cell.id);
+        if (prevTop !== undefined) {
+          const deltaParentPct = prevTop - finalTop;
+          if (Math.abs(deltaParentPct) > 0.001) {
+            // translateY(%) is relative to the element — 100% ≈ one row.
+            offsets.set(cell.id, (deltaParentPct / rowPct) * 100);
+          }
+        } else if (newCount > 0 && rowFromBottom >= col.length - newCount) {
+          const spawnTop = (rowFromTop - newCount) * rowPct;
+          spawnCandidates.push({ id: cell.id, finalTop, spawnTop });
+        }
       }
     }
 
+    prevTopPctByIdRef.current = nextTops;
+
+    if (prevColumns === null) return;
+
     // Skip full-board resets (new match); only animate incremental refills.
-    if (spawns.length > 0 && spawns.length < known.size) {
-      setSpawnTopOverrides(prev => {
-        const parked = new Map(prev);
-        for (const spawn of spawns) parked.set(spawn.id, spawn.topPct);
-        return parked;
-      });
+    if (spawnCandidates.length > 0 && spawnCandidates.length < knownSize) {
+      for (const spawn of spawnCandidates) {
+        offsets.set(spawn.id, ((spawn.spawnTop - spawn.finalTop) / rowPct) * 100);
+      }
+    }
+
+    if (offsets.size > 0) {
+      setSlideHold(true);
+      setSlideOffsets(offsets);
     } else {
-      setSpawnTopOverrides(prev => (prev.size === 0 ? prev : new Map()));
+      setSlideHold(false);
+      setSlideOffsets(prev => (prev.size === 0 ? prev : new Map()));
     }
   }, [playerColumns, gridRows, rowPct]);
 
   useLayoutEffect(() => {
-    if (spawnTopOverrides.size === 0) return;
-    const ids = [...spawnTopOverrides.keys()];
+    if (!slideHold || slideOffsets.size === 0) return;
 
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
-      // Force a layout read so the browser commits the parked `top` before we
-      // release — otherwise some engines skip the transition entirely.
+      // Commit the inverted transform before releasing so the transition runs.
       void document.body.offsetHeight;
       raf2 = requestAnimationFrame(() => {
-        setSpawnTopOverrides(prev => {
-          if (prev.size === 0) return prev;
-          const next = new Map(prev);
-          let changed = false;
-          for (const id of ids) {
-            if (next.delete(id)) changed = true;
-          }
-          return changed ? next : prev;
-        });
+        setSlideHold(false);
+        setSlideOffsets(new Map());
       });
     });
     return () => {
       cancelAnimationFrame(raf1);
       if (raf2) cancelAnimationFrame(raf2);
     };
-  }, [spawnTopOverrides]);
+  }, [slideHold, slideOffsets]);
 
   const isSoloVictory = !isMultiplayer && gameState.soloVictoryPending === true;
   const isCelebrating = celebrationPhase === 'celebrate';
@@ -971,7 +994,7 @@ export function GameScreen({
       return;
     }
 
-    const steps = Math.min(to - from, minimalFx ? 8 : 20);
+    const steps = Math.min(to - from, minimalFx ? 4 : 6);
     const stepMs = SCORE_COUNT_MS / steps;
     let current = from;
     let step = 0;
@@ -1695,8 +1718,7 @@ export function GameScreen({
           : player?.columns.map((col, colIdx) =>
           col.map((cell, rowFromBottom) => {
             const rowFromTop = gridRows - 1 - rowFromBottom;
-            const spawnTop = spawnTopOverrides.get(cell.id);
-            const topPct = spawnTop !== undefined ? spawnTop : rowFromTop * rowPct;
+            const slideYPct = slideOffsets.get(cell.id);
             return (
               <GridTile
                 key={cell.id}
@@ -1704,7 +1726,7 @@ export function GameScreen({
                 letter={cell.letter}
                 language={gameLanguage}
                 leftPct={colIdx * colPct}
-                topPct={topPct}
+                topPct={rowFromTop * rowPct}
                 widthPct={colPct}
                 heightPct={rowPct}
                 color={tileColor(cell.letter, palette, gameLanguage)}
@@ -1715,6 +1737,9 @@ export function GameScreen({
                 isTapOk={tapOkTileId === cell.id}
                 hintBadge={t.hintBadge}
                 disabled={!!isMatchEnded}
+                slideYPct={slideYPct}
+                slideHold={slideHold && slideYPct !== undefined}
+                showShine={!minimalFx}
                 onTap={onTapTile}
               />
             );
