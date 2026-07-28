@@ -570,9 +570,8 @@ function TileExplosion({
   big: boolean;
   language: 'tr' | 'en';
 }) {
-  const particleCount = big ? 6 : 4;
-  const ringScale = big ? 3.2 : 2.4;
-  const particleDist = big ? 56 : 40;
+  // Bubble + ring only — no particle nodes (those were the WebView tax).
+  const ringScale = big ? 3.0 : 2.3;
   return (
     <div
       className={`word-complete-burst${big ? ' word-complete-burst--big' : ''}`}
@@ -581,12 +580,10 @@ function TileExplosion({
         top: `${tile.topPct + tile.heightPct / 2}%`,
         '--burst-size': `${tile.widthPct}%`,
         '--ring-scale': ringScale,
-        '--particle-dist': `${particleDist}px`,
         '--explode-delay': `${delayMs}ms`,
       } as React.CSSProperties}
       aria-hidden="true"
     >
-      <span className="word-complete-burst__flash" style={{ background: tile.color }} />
       <span
         className="word-complete-burst__bubble"
         style={{ background: tile.color }}
@@ -594,16 +591,6 @@ function TileExplosion({
         <LetterGlyph letter={tile.letter} language={language} />
       </span>
       <span className="word-complete-burst__ring" style={{ borderColor: tile.color }} />
-      {Array.from({ length: particleCount }, (_, i) => (
-        <span
-          key={i}
-          className="word-complete-burst__particle"
-          style={{
-            '--angle': `${(360 / particleCount) * i}deg`,
-            background: tile.color,
-          } as React.CSSProperties}
-        />
-      ))}
     </div>
   );
 }
