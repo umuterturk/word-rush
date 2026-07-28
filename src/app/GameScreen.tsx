@@ -316,22 +316,27 @@ interface FireworkBurst {
   sparks: FireworkSpark[];
 }
 
+const FIREWORK_SPARK_COUNT = 8;
+/** Max delay before a burst starts — keep one-shot FX finishing quickly. */
+const FIREWORK_MAX_DELAY_S = 1.2;
+/** Unmount confetti/fireworks after their one-shot animations finish. */
+const VICTORY_FX_CLEANUP_MS = 7200;
+
 function buildFireworkBursts(seed: string, count: number): FireworkBurst[] {
   const rng = createSeededRng(`${seed}-fireworks`);
   const palette = ['#ffd54f', '#ff7043', '#81c784', '#e040fb', '#40c4ff', '#fff176', '#ffab91'];
   return Array.from({ length: count }, (_, id) => {
     const rocketColor = palette[Math.floor(rng() * palette.length)];
-    const sparkCount = 16 + Math.floor(rng() * 12);
-    const sparks = Array.from({ length: sparkCount }, () => ({
-      angle: rng() * 360,
-      distance: 28 + rng() * 52,
+    const sparks = Array.from({ length: FIREWORK_SPARK_COUNT }, (_, sparkIndex) => ({
+      angle: (360 / FIREWORK_SPARK_COUNT) * sparkIndex + rng() * 12,
+      distance: 28 + rng() * 40,
       color: palette[Math.floor(rng() * palette.length)],
     }));
     return {
       id,
-      left: 4 + rng() * 92,
-      top: 6 + rng() * 48,
-      delay: rng() * 3.5,
+      left: 8 + rng() * 84,
+      top: 8 + rng() * 42,
+      delay: rng() * FIREWORK_MAX_DELAY_S,
       rocketColor,
       flashColor: rocketColor,
       sparks,
@@ -378,12 +383,12 @@ function buildConfettiPieces(seed: string, count: number): ConfettiPiece[] {
   return Array.from({ length: count }, (_, id) => ({
     id,
     left: rng() * 100,
-    delay: rng() * 1.8,
-    duration: 3 + rng() * 2.5,
-    drift: -50 + rng() * 100,
+    delay: rng() * 0.9,
+    duration: 2.6 + rng() * 1.6,
+    drift: -40 + rng() * 80,
     rotate: rng() * 360,
     color: CONFETTI_COLORS[Math.floor(rng() * CONFETTI_COLORS.length)],
-    size: 5 + rng() * 7,
+    size: 5 + rng() * 6,
   }));
 }
 
@@ -1110,6 +1115,7 @@ export function GameScreen({
     setVictoryActionsEnabled(false);
 
     let popupTimerId: number | undefined;
+    let fxCleanupId: number | undefined;
 
     const waitId = window.setTimeout(() => {
       if (victoryRunRef.current !== runId) return;
@@ -1136,12 +1142,20 @@ export function GameScreen({
         setConfettiPieces(buildConfettiPieces(seed, budget.confetti));
         if (budget.fireworks > 0) {
           setFireworkBursts(buildFireworkBursts(seed, budget.fireworks));
+        } else {
+          setFireworkBursts([]);
         }
         return resolved;
       });
 
       setCelebrationGrid(buildVictoryAlphabetGrid(language, matchGrid));
       setCelebrationPhase('celebrate');
+
+      fxCleanupId = window.setTimeout(() => {
+        if (victoryRunRef.current !== runId) return;
+        setConfettiPieces([]);
+        setFireworkBursts([]);
+      }, VICTORY_FX_CLEANUP_MS);
 
       popupTimerId = window.setTimeout(() => {
         if (victoryRunRef.current !== runId) return;
@@ -1152,6 +1166,7 @@ export function GameScreen({
     return () => {
       window.clearTimeout(waitId);
       if (popupTimerId !== undefined) window.clearTimeout(popupTimerId);
+      if (fxCleanupId !== undefined) window.clearTimeout(fxCleanupId);
     };
   }, [isSoloVictory, gameState.seed, gameState.language]);
 
@@ -1385,7 +1400,7 @@ export function GameScreen({
 
   return (
     <div
-      className={`screen game-screen game-screen--palette-${palette.id}${palette.light ? ' game-screen--light' : ''}${minimalFx ? ' game-screen--minimal-fx' : ''}${isMultiplayer ? ' game-screen--vs' : ''}${isMatchEnded ? ' game-screen--ended' : ''}${isSoloVictory ? ' game-screen--solo-victory' : ''}${isCelebrating ? ' game-screen--celebrating' : ''}${celebrationEpic ? ' game-screen--celebrating-epic' : ''}`}
+      className={`screen game-screen game-screen--palette-${palette.id}${palette.light ? ' game-screen--light' : ''}${minimalFx ? ' game-screen--minimal-fx' : ''}${isMultiplayer ? ' game-screen--vs' : ''}${isMatchEnded ? ' game-screen--ended' : ''}${isSoloVictory ? ' game-screen--solo-victory' : ''}${isCelebrating ? ' game-screen--celebrating' : ''}${celebrationEpic ? ' game-screen--celebrating-epic' : ''}${showVictoryPopup ? ' game-screen--victory-popup' : ''}`}
       style={{
         '--celebration-pop-ms': `${CELEBRATION_TILE_POP_MS}ms`,
         ...paletteCssVars(palette),

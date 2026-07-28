@@ -4810,19 +4810,18 @@ button {
 }
 
 .grid-arena--celebration {
-  animation: victory-arena-glow 2.2s ease-in-out infinite alternate;
+  /* Static glow — animating filter: drop-shadow is a major WebView tax. */
+  box-shadow: 0 0 28px rgba(255, 213, 79, 0.28);
 }
 
 .grid-tile--celebration {
   pointer-events: none;
   animation:
     celebration-pop var(--celebration-pop-ms, 1220ms) cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    celebration-float 2.6s ease-in-out infinite,
-    celebration-sparkle 3.4s ease-in-out infinite;
+    celebration-float 2.6s ease-in-out 2 both;
   animation-delay:
     var(--celebration-delay, 0ms),
-    calc(var(--celebration-delay, 0ms) + var(--celebration-pop-ms, 1220ms)),
-    calc(var(--celebration-delay, 0ms) + var(--celebration-pop-ms, 1220ms) + 180ms);
+    calc(var(--celebration-delay, 0ms) + var(--celebration-pop-ms, 1220ms));
   box-shadow:
     0 4px 18px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
@@ -4830,9 +4829,7 @@ button {
 }
 
 .grid-arena--celebration-epic {
-  animation:
-    victory-arena-glow 1.6s ease-in-out infinite alternate,
-    victory-arena-shimmer 4s linear infinite;
+  box-shadow: 0 0 36px rgba(255, 213, 79, 0.36);
 }
 
 .game-screen--celebrating-epic .arena-container::before {
@@ -4841,7 +4838,7 @@ button {
     radial-gradient(circle at 82% 18%, rgba(129, 199, 132, 0.36), transparent 42%),
     radial-gradient(circle at 52% 86%, rgba(255, 138, 101, 0.34), transparent 46%),
     radial-gradient(circle at 40% 60%, rgba(206, 147, 216, 0.28), transparent 40%);
-  animation: victory-aurora 1.8s ease-in-out infinite alternate;
+  animation: victory-aurora 1.8s ease-in-out 2 alternate both;
 }
 
 .game-screen--celebrating-epic .grid-tile--celebration {
@@ -4858,7 +4855,7 @@ button {
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   opacity: 0;
-  animation: celebration-ring 2.8s ease-in-out infinite;
+  animation: celebration-ring 2.8s ease-in-out 2 both;
   animation-delay: calc(var(--celebration-delay, 0ms) + var(--celebration-pop-ms, 1220ms));
   pointer-events: none;
 }
@@ -4877,7 +4874,7 @@ button {
     radial-gradient(circle at 18% 24%, rgba(255, 213, 79, 0.32), transparent 44%),
     radial-gradient(circle at 82% 18%, rgba(129, 199, 132, 0.28), transparent 42%),
     radial-gradient(circle at 52% 86%, rgba(206, 147, 216, 0.26), transparent 46%);
-  animation: victory-aurora 2.4s ease-in-out infinite alternate;
+  animation: victory-aurora 2.4s ease-in-out 2 alternate both;
 }
 
 .game-screen--celebrating .arena-container::after {
@@ -4887,7 +4884,31 @@ button {
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.08), transparent 58%);
-  animation: victory-burst 3.6s ease-in-out infinite;
+  animation: victory-burst 3.6s ease-in-out 2 both;
+}
+
+/* Popup covers the board — freeze leftover celebration work underneath. */
+.game-screen--victory-popup .grid-tile--celebration,
+.game-screen--victory-popup .grid-tile--celebration::after,
+.game-screen--victory-popup .grid-arena--celebration,
+.game-screen--victory-popup .arena-container::before,
+.game-screen--victory-popup .arena-container::after {
+  animation: none !important;
+}
+
+.game-screen--victory-popup .grid-tile--celebration {
+  opacity: 1;
+  transform: none;
+}
+
+.game-screen--victory-popup .grid-tile--celebration::after {
+  opacity: 0;
+}
+
+.game-screen--victory-popup .arena-container::before,
+.game-screen--victory-popup .arena-container::after {
+  opacity: 0.55;
+  transform: none;
 }
 
 .game-screen--solo-victory .grid-cell-bg {
@@ -4918,15 +4939,6 @@ button {
   }
 }
 
-@keyframes celebration-sparkle {
-  0%, 100% {
-    filter: brightness(1) saturate(1);
-  }
-  50% {
-    filter: brightness(1.18) saturate(1.2);
-  }
-}
-
 @keyframes celebration-ring {
   0%, 100% {
     opacity: 0;
@@ -4938,15 +4950,6 @@ button {
   }
 }
 
-@keyframes victory-arena-glow {
-  from {
-    filter: drop-shadow(0 0 12px rgba(129, 199, 132, 0.18));
-  }
-  to {
-    filter: drop-shadow(0 0 36px rgba(255, 213, 79, 0.42));
-  }
-}
-
 @keyframes victory-aurora {
   from { opacity: 0.5; transform: scale(0.96) rotate(-1deg); }
   to { opacity: 1; transform: scale(1.05) rotate(1deg); }
@@ -4955,13 +4958,6 @@ button {
 @keyframes victory-burst {
   0%, 100% { opacity: 0.35; transform: scale(0.98); }
   50% { opacity: 0.75; transform: scale(1.04); }
-}
-
-@keyframes victory-arena-shimmer {
-  0% { filter: drop-shadow(0 0 18px rgba(255, 213, 79, 0.25)); }
-  33% { filter: drop-shadow(0 0 34px rgba(129, 199, 132, 0.4)); }
-  66% { filter: drop-shadow(0 0 34px rgba(255, 138, 101, 0.38)); }
-  100% { filter: drop-shadow(0 0 18px rgba(255, 213, 79, 0.25)); }
 }
 
 @keyframes victory-slot-pulse {
@@ -4985,13 +4981,13 @@ button {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(11, 11, 24, 0.38);
-  backdrop-filter: blur(2px);
+  background: rgba(11, 11, 24, 0.62);
+  /* No backdrop-filter — blur + particles is a known WebView stutter combo. */
   animation: victory-overlay-in 0.55s ease-out both;
 }
 
 .victory-overlay--epic {
-  background: rgba(11, 11, 24, 0.28);
+  background: rgba(11, 11, 24, 0.55);
 }
 
 .victory-fireworks {
@@ -5016,12 +5012,10 @@ button {
   height: 22px;
   border-radius: 2px;
   background: linear-gradient(to top, transparent 0%, var(--rocket-color, #ffd54f) 35%, #fff 100%);
-  box-shadow:
-    0 0 8px var(--rocket-color, #ffd54f),
-    0 0 16px rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 8px var(--rocket-color, #ffd54f);
   transform: translate(-50%, 75vh);
   opacity: 0;
-  animation: firework-rocket 3.4s cubic-bezier(0.15, 0.9, 0.25, 1) infinite;
+  animation: firework-rocket 2.8s cubic-bezier(0.15, 0.9, 0.25, 1) 1 both;
   animation-delay: var(--fw-delay, 0s);
 }
 
@@ -5035,7 +5029,7 @@ button {
   transform: translate(-50%, -50%);
   background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, var(--flash-color, #ffd54f) 25%, transparent 72%);
   opacity: 0;
-  animation: firework-flash 3.4s ease-out infinite;
+  animation: firework-flash 2.8s ease-out 1 both;
   animation-delay: var(--fw-delay, 0s);
 }
 
@@ -5050,8 +5044,8 @@ button {
   transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(0);
   transform-origin: center top;
   opacity: 0;
-  filter: drop-shadow(0 0 4px var(--spark-color, #ffd54f));
-  animation: firework-spark 3.4s ease-out infinite;
+  /* Solid color only — drop-shadow on every spark was the main particle cost. */
+  animation: firework-spark 2.8s ease-out 1 both;
   animation-delay: var(--fw-delay, 0s);
 }
 
@@ -5070,7 +5064,9 @@ button {
   opacity: 0;
   animation-name: confetti-fall;
   animation-timing-function: linear;
-  animation-iteration-count: infinite;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
 }
 
 .victory-popup {
@@ -5103,9 +5099,7 @@ button {
     0 24px 80px rgba(0, 0, 0, 0.55),
     0 0 64px rgba(255, 213, 79, 0.22),
     0 0 96px rgba(255, 138, 101, 0.14);
-  animation:
-    victory-popup-in 0.65s cubic-bezier(0.34, 1.4, 0.64, 1) both,
-    victory-popup-glow 2.4s ease-in-out infinite alternate;
+  animation: victory-popup-in 0.65s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 
 .victory-epic-badge {
@@ -5256,15 +5250,18 @@ button {
   10% {
     opacity: 1;
   }
-  100% {
+  85% {
     opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
     transform: translate3d(var(--confetti-drift, 0px), 110vh, 0)
       rotate(calc(var(--confetti-rotate, 0deg) + 540deg));
   }
 }
 
 @keyframes firework-rocket {
-  0%, 100% {
+  0% {
     opacity: 0;
     transform: translate(-50%, 75vh);
   }
@@ -5275,14 +5272,14 @@ button {
     opacity: 1;
     transform: translate(-50%, 0);
   }
-  19% {
+  19%, 100% {
     opacity: 0;
     transform: translate(-50%, 0);
   }
 }
 
 @keyframes firework-flash {
-  0%, 100%, 18%, 38% {
+  0%, 18% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.2);
   }
@@ -5294,10 +5291,14 @@ button {
     opacity: 0.45;
     transform: translate(-50%, -50%) scale(2.2);
   }
+  38%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
 }
 
 @keyframes firework-spark {
-  0%, 100%, 18%, 68% {
+  0%, 18% {
     opacity: 0;
     transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(0) scaleY(0.4);
   }
@@ -5313,23 +5314,9 @@ button {
     opacity: 0.45;
     transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(calc(-1 * var(--spark-dist, 40px) + 42px)) scaleY(0.55);
   }
-  62% {
+  62%, 100% {
     opacity: 0;
     transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(calc(-1 * var(--spark-dist, 40px) + 58px)) scaleY(0.25);
-  }
-}
-
-@keyframes victory-popup-glow {
-  from {
-    box-shadow:
-      0 24px 80px rgba(0, 0, 0, 0.55),
-      0 0 48px rgba(255, 213, 79, 0.18);
-  }
-  to {
-    box-shadow:
-      0 24px 80px rgba(0, 0, 0, 0.55),
-      0 0 72px rgba(255, 213, 79, 0.32),
-      0 0 48px rgba(255, 138, 101, 0.2);
   }
 }
 

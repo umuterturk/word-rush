@@ -64,10 +64,14 @@ export function isMinimalFx(): boolean {
   return getFxTier() === 'minimal';
 }
 
-/** Confetti / firework budgets by tier. */
+/**
+ * Confetti / firework budgets by tier.
+ * Kept deliberately small — each piece is a DOM node with CSS animation,
+ * and WebViews choke on the old 80+18 counts even on flagship phones.
+ */
 export function victoryFxBudget(epic: boolean): { confetti: number; fireworks: number } {
   if (isMinimalFx()) {
-    return { confetti: epic ? 12 : 8, fireworks: 0 };
+    return { confetti: epic ? 8 : 5, fireworks: 0 };
   }
-  return { confetti: epic ? 80 : 36, fireworks: epic ? 18 : 0 };
+  return { confetti: epic ? 22 : 14, fireworks: epic ? 4 : 0 };
 }
