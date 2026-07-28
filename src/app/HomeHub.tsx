@@ -156,7 +156,7 @@ export function HomeHub({
         </div>
 
         <div className="home-play-zone">
-          <button type="button" className="home-play-btn home-play-btn--solo" onClick={onPlaySolo}>
+          <button type="button" className="home-play-btn home-play-btn--solo" data-tour="play-solo" onClick={onPlaySolo}>
             <span className="home-play-btn__shine" aria-hidden="true" />
             <span className="home-play-btn__text">{t.play}</span>
             <span className="home-play-btn__sub">{t.homePlaySoloHint}</span>

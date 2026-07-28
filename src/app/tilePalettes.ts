@@ -1,11 +1,10 @@
 /**
  * Distinct full-theme palettes (tiles + board chrome), dark and light.
  *
- * Default `arcade` matches the home hub / app icon brand
- * (indigo stage + gold / sky / green / lavender / coral tiles).
+ * Default `candy` — bright pastel tiles on a soft stage.
  *
  * Tile colors: 29 unique slots (one per Turkish letter), ordered by frequency.
- * Try via URL: `?palette=arcade|felt|ocean|ember|ink|candy|paper|meadow|sky|sand`
+ * Override via URL: `?palette=arcade|felt|ocean|ember|ink|candy|paper|meadow|sky|sand`
  */
 
 import {
@@ -791,7 +790,7 @@ export const TILE_PALETTES: Record<PaletteId, TilePalette> = {
   },
 };
 
-export const DEFAULT_PALETTE_ID: PaletteId = 'arcade';
+export const DEFAULT_PALETTE_ID: PaletteId = 'candy';
 
 export const PALETTE_IDS = Object.keys(TILE_PALETTES) as PaletteId[];
 

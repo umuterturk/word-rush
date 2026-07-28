@@ -54,6 +54,13 @@ import {
 import { ensureWordListLoaded, type WordLanguage } from './domain/wordSet';
 import { brokeLocalRecord, wouldQualifyForLeaderboard } from './app/victoryCelebration';
 import { randomDevBadgeDelta } from './app/devGrantRandomBadges';
+import { useOnboarding } from './app/onboarding/useOnboarding';
+import { ONBOARDING_STEPS } from './app/onboarding/onboardingSteps';
+import { OnboardingOverlay } from './app/onboarding/OnboardingOverlay';
+import { useReviewPrompt } from './app/useReviewPrompt';
+import { ReviewPrompt } from './app/ReviewPrompt';
+import { detectInAppBrowser } from './app/inAppBrowser';
+import { isShotVsDemo } from './app/shotMode';
 
 const clock = new BrowserClockAdapter();
 const storage = new LocalStorageAdapter();
@@ -895,6 +902,49 @@ export default function App() {
     !endProfileDismissed &&
     qualifiesForLeaderboardNamePrompt;
 
+  // ─── Onboarding ──────────────────────────────────────────────────────────
+  const onboarding = useOnboarding();
+  const inAppBrowserBlocked = detectInAppBrowser().isInApp;
+  const tutorialStartedRef = useRef(false);
+
+  // Tell onboarding which screen is active
+  useEffect(() => {
+    if (gameState.matchStatus === 'playing') {
+      onboarding.setScreen('game');
+    } else if (gameState.matchStatus === 'idle') {
+      onboarding.setScreen('home');
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameState.matchStatus]);
+
+  // Fire tutorial_started once when the walkthrough first becomes visible
+  useEffect(() => {
+    if (!onboarding.active || inAppBrowserBlocked || tutorialStartedRef.current) return;
+    tutorialStartedRef.current = true;
+    analytics.track('tutorial_started');
+  }, [onboarding.active, inAppBrowserBlocked]);
+
+  const currentOnboardingStep =
+    onboarding.active && !inAppBrowserBlocked && onboarding.currentStepId
+      ? ONBOARDING_STEPS.find(s => s.id === onboarding.currentStepId) ?? null
+      : null;
+
+  const handleOnboardingNext = () => {
+    onboarding.next((event, params) => analytics.track(event, params));
+  };
+  const handleOnboardingSkip = () => {
+    onboarding.skip((event, params) => analytics.track(event, params));
+  };
+
+  // ─── Review prompt ────────────────────────────────────────────────────────
+  const matchJustEnded = gameState.matchStatus === 'ended' && !isMultiplayer;
+  const newPersonalBest = !isMultiplayer && brokeLocalRecord(localScore, bestScore);
+  const { showReviewPrompt, dismissReviewPrompt } = useReviewPrompt({
+    soloGamesCompleted: lifetimeStats.soloGamesCompleted,
+    newPersonalBest,
+    matchJustEnded,
+  });
+
   const handleEndProfileSave = useCallback(
     (name: string) => {
       saveUsername(name);
@@ -993,6 +1043,7 @@ export default function App() {
           onPlaySolo={handlePlaySolo}
           onPlayWithFriend={handleCreateRoom}
           onChallengeFriend={handleChallengeFriend}
+          onReplayTutorial={onboarding.replay}
           onDevGrantRandomBadges={
             import.meta.env.DEV ? handleDevGrantRandomBadges : undefined
           }
@@ -1005,6 +1056,16 @@ export default function App() {
             onCancel={handleCancelLobby}
           />
         )}
+        {currentOnboardingStep && currentOnboardingStep.screen === 'home' && (
+          <OnboardingOverlay
+            step={currentOnboardingStep}
+            stepIndex={onboarding.stepIndex}
+            totalSteps={onboarding.totalSteps}
+            onNext={handleOnboardingNext}
+            onSkip={handleOnboardingSkip}
+            isLast={false}
+          />
+        )}
         {globalOverlays}
       </>
     );
@@ -1015,6 +1076,8 @@ export default function App() {
 
     const localScore = gameState.players['local']?.score ?? 0;
     const mpMatchEnded = isMultiplayer && gameState.matchStatus === 'ended';
+    const shotVs = isShotVsDemo();
+    const showAsMultiplayer = isMultiplayer || shotVs;
 
     return (
       <>
@@ -1024,10 +1087,10 @@ export default function App() {
           gameClockNow={gameClockNow}
           onDispatch={dispatchAction}
           clock={clock}
-          isMultiplayer={isMultiplayer}
+          isMultiplayer={showAsMultiplayer}
           isMatchEnded={mpMatchEnded}
-          opponentScore={mp.opponentScore}
-          opponentName={mp.opponentName}
+          opponentScore={shotVs ? Math.max(47, mp.opponentScore || 47) : mp.opponentScore}
+          opponentName={shotVs ? (mp.opponentName || 'Rakip') : mp.opponentName}
           onScoreChange={handleScoreChange}
           onShuffle={handleShuffleAttack}
           shuffleSignal={shuffleSignal}
@@ -1043,6 +1106,11 @@ export default function App() {
           onReportWord={word => {
             void wordReport.reportWord(word, gameState.language ?? 'tr');
           }}
+          suppressLetterHint={
+            currentOnboardingStep?.screen === 'game' &&
+            (currentOnboardingStep.id === 'letter-grid' ||
+              currentOnboardingStep.id === 'target-word')
+          }
           endOverlay={
             mpMatchEnded ? (
               <MultiplayerEndOverlay
@@ -1059,6 +1127,16 @@ export default function App() {
           }
         />
         {globalOverlays}
+        {currentOnboardingStep && currentOnboardingStep.screen === 'game' && (
+          <OnboardingOverlay
+            step={currentOnboardingStep}
+            stepIndex={onboarding.stepIndex}
+            totalSteps={onboarding.totalSteps}
+            onNext={handleOnboardingNext}
+            onSkip={handleOnboardingSkip}
+            isLast={onboarding.stepIndex === onboarding.totalSteps - 1}
+          />
+        )}
       </>
     );
   }
@@ -1088,6 +1166,9 @@ export default function App() {
             onSave={handleEndProfileSave}
             onClose={() => setEndProfileDismissed(true)}
           />
+        )}
+        {showReviewPrompt && !showEndProfilePopup && (
+          <ReviewPrompt onDismiss={dismissReviewPrompt} />
         )}
         {globalOverlays}
       </>

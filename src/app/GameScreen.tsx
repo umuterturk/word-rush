@@ -20,14 +20,11 @@ import { isMinimalFx, victoryFxBudget } from './deviceFx';
 import {
   DEFAULT_PALETTE_ID,
   getPalette,
-  PALETTE_IDS,
   paletteCssVars,
   readPaletteFromUrl,
-  writePaletteToUrl,
-  type PaletteId,
   type TilePalette,
 } from './tilePalettes';
-import { letterColorSlot, tileSlotLegend } from './letterColorMap';
+import { letterColorSlot } from './letterColorMap';
 import {
   SOLO_VICTORY_WAIT_MS,
   CELEBRATION_STAGGER_MS,
@@ -70,6 +67,8 @@ interface Props {
   sessionBadges?: BadgeCounts;
   lifetimeBadgeBefore?: BadgeCounts;
   onReportWord?: (word: string) => void;
+  /** When true, suppress the idle letter-hint badge (used during onboarding). */
+  suppressLetterHint?: boolean;
 }
 
 function ReportIcon() {
@@ -634,6 +633,7 @@ export function GameScreen({
   sessionBadges = EMPTY_BADGE_COUNTS,
   lifetimeBadgeBefore = EMPTY_BADGE_COUNTS,
   onReportWord,
+  suppressLetterHint = false,
 }: Props) {
   const { t, language } = useI18n();
   // Board content (tile letters, target word) must follow the MATCH's language,
@@ -692,19 +692,7 @@ export function GameScreen({
   );
   const wordMatchesTarget = formedWord === targetWord && formedWord.length >= 3;
   const minimalFx = useMemo(() => isMinimalFx(), []);
-  const [paletteId, setPaletteId] = useState<PaletteId>(
-    () => readPaletteFromUrl() ?? DEFAULT_PALETTE_ID,
-  );
-  const palette = getPalette(paletteId);
-  // Keep the picker for the session once opened via ?palette=… (or always in DEV).
-  const [showPalettePicker] = useState(
-    () => import.meta.env.DEV || readPaletteFromUrl() !== null,
-  );
-
-  const selectPalette = useCallback((id: PaletteId) => {
-    setPaletteId(id);
-    writePaletteToUrl(id);
-  }, []);
+  const palette = getPalette(readPaletteFromUrl() ?? DEFAULT_PALETTE_ID);
 
   const [submitFeedback, setSubmitFeedback] = useState<'valid' | 'invalid' | null>(null);
   const [wordCompleteFx, setWordCompleteFx] = useState<WordCompleteFx | null>(null);
@@ -1059,6 +1047,7 @@ export function GameScreen({
 
   useEffect(() => {
     setHintCellId(null);
+    if (suppressLetterHint) return;
     if (!targetWord || !hintColumns || selectedIds.length >= targetWord.length) return;
 
     const timeoutId = window.setTimeout(() => {
@@ -1067,7 +1056,7 @@ export function GameScreen({
     }, LETTER_HINT_DELAY_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [hintTimerKey, targetWord, hintColumns, selectedIds]);
+  }, [hintTimerKey, targetWord, hintColumns, selectedIds, suppressLetterHint]);
 
   useEffect(() => {
     if (!isSoloVictory) {
@@ -1402,44 +1391,6 @@ export function GameScreen({
         ...paletteCssVars(palette),
       } as React.CSSProperties}
     >
-      {showPalettePicker && (
-        <div className="palette-lab" aria-label="Palette lab">
-          <div className="palette-picker" role="group" aria-label="Color palette">
-            {PALETTE_IDS.map(id => {
-              const option = getPalette(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`palette-picker__btn${id === paletteId ? ' palette-picker__btn--active' : ''}`}
-                  title={option.label}
-                  aria-label={option.label}
-                  aria-pressed={id === paletteId}
-                  onClick={() => selectPalette(id)}
-                >
-                  <span className="palette-picker__swatches" aria-hidden="true">
-                    {option.swatches.slice(0, 4).map(color => (
-                      <span key={color} style={{ background: color }} />
-                    ))}
-                  </span>
-                  <span className="palette-picker__label">{option.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="letter-color-legend" aria-label="Letter color map">
-            {tileSlotLegend(gameLanguage).map(entry => {
-              const slotColor = palette.tileSlots[entry.slot]?.c1 ?? '#888';
-              return (
-                <span key={entry.slot} className="letter-color-legend__item" title={entry.label}>
-                  <span className="letter-color-legend__swatch" style={{ background: slotColor }} />
-                  <span className="letter-color-legend__letters">{entry.letters}</span>
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      )}
       {showResignConfirm && onQuit && (
         <div className="confirm-overlay" onClick={() => setShowResignConfirm(false)}>
           <div
@@ -1554,6 +1505,7 @@ export function GameScreen({
       <>
       <div
         className={`target-word-banner notranslate${submitFeedback === 'valid' ? ' target-word-banner--valid' : ''}${submitFeedback === 'invalid' ? ' target-word-banner--invalid' : ''}${wordMatchesTarget ? ' target-word-banner--complete' : ''}${isSoloVictory ? ' target-word-banner--victory' : ''}`}
+        data-tour="target-word"
         lang={gameLanguage}
         translate="no"
       >
@@ -1651,6 +1603,7 @@ export function GameScreen({
             className={`word-timer-bar word-timer-bar--vertical${
               isWordOvertime ? ' word-timer-bar--overtime' : isWordTimerUrgent ? ' word-timer-bar--urgent' : ''
             }`}
+            data-tour="word-timer"
           >
             <div className="word-timer-bar__fill-track">
               <div
@@ -1681,6 +1634,7 @@ export function GameScreen({
         {/* Grid arena */}
         <div
           className={`arena grid-arena notranslate${isShuffling ? ' grid-arena--shuffling' : ''}${isCelebrating ? ' grid-arena--celebration' : ''}${celebrationEpic ? ' grid-arena--celebration-epic' : ''}`}
+          data-tour="letter-grid"
           lang={gameLanguage}
           translate="no"
           style={{
@@ -1773,6 +1727,7 @@ export function GameScreen({
           )}
           <button
             className="skip-btn"
+            data-tour="skip-button"
             onPointerDown={e => {
               e.preventDefault();
               if (targetWord) handleSkip();

@@ -242,6 +242,38 @@ export interface Translations {
   // PWA
   pwaName: string;
   pwaDescription: string;
+
+  // Settings
+  settingsTitle: string;
+  settingsRate: string;
+  settingsTutorial: string;
+  settingsFeedback: string;
+  settingsLanguage: string;
+  settingsClose: string;
+
+  // Review prompt
+  reviewPromptTitle: string;
+  reviewPromptMessage: string;
+  reviewPromptRate: string;
+  reviewPromptLater: string;
+
+  // Onboarding
+  onboardingAriaLabel: string;
+  onboardingNext: string;
+  onboardingDone: string;
+  onboardingSkip: string;
+  onboardingStep1Title: string;
+  onboardingStep1Body: string;
+  onboardingStep2Title: string;
+  onboardingStep2Body: string;
+  onboardingStep3Title: string;
+  onboardingStep3Body: string;
+  onboardingStep4Title: string;
+  onboardingStep4Body: string;
+  onboardingStep5Title: string;
+  onboardingStep5Body: string;
+  onboardingStep6Title: string;
+  onboardingStep6Body: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -483,6 +515,38 @@ export const translations: Record<Language, Translations> = {
 
     pwaName: 'YazYaz',
     pwaDescription: 'Tap falling letters to spell words against the clock.',
+
+    // Settings
+    settingsTitle: 'SETTINGS',
+    settingsRate: 'Rate YazYaz',
+    settingsTutorial: 'Replay Tutorial',
+    settingsFeedback: 'Send Feedback',
+    settingsLanguage: 'Language',
+    settingsClose: 'CLOSE',
+
+    // Review prompt
+    reviewPromptTitle: 'Enjoying YazYaz?',
+    reviewPromptMessage: 'A quick rating helps more players discover the game — and it means the world to us.',
+    reviewPromptRate: 'RATE NOW',
+    reviewPromptLater: 'Not now',
+
+    // Onboarding
+    onboardingAriaLabel: 'Tutorial walkthrough',
+    onboardingNext: 'NEXT',
+    onboardingDone: 'GOT IT',
+    onboardingSkip: 'Skip',
+    onboardingStep1Title: 'START YOUR FIRST GAME',
+    onboardingStep1Body: 'Tap PLAY to start a solo game. Clear the word board before time runs out.',
+    onboardingStep2Title: 'SET YOUR NAME',
+    onboardingStep2Body: 'Tap here to set a name and appear on the leaderboard.',
+    onboardingStep3Title: 'SPELL THIS WORD',
+    onboardingStep3Body: 'See the target word? Find and tap all its letters on the grid in order.',
+    onboardingStep4Title: 'TAP LETTERS IN ORDER',
+    onboardingStep4Body: 'Tap each letter to build the word. Get it right to score — faster means more points.',
+    onboardingStep5Title: 'RACE THE CLOCK',
+    onboardingStep5Body: 'The word timer counts up — finish fast for a speed bonus. Every second counts!',
+    onboardingStep6Title: 'STUCK? SKIP IT',
+    onboardingStep6Body: 'Tap SKIP to move on to the next word. A small penalty applies, so use it wisely.',
   },
   tr: {
     // Start screen
@@ -722,5 +786,37 @@ export const translations: Record<Language, Translations> = {
 
     pwaName: 'YazYaz',
     pwaDescription: 'Harflere dokunarak süreye karşı Türkçe kelime yaz.',
+
+    // Settings
+    settingsTitle: 'AYARLAR',
+    settingsRate: 'YazYaz\'ı Değerlendir',
+    settingsTutorial: 'Eğitimi Tekrarla',
+    settingsFeedback: 'Geri Bildirim Gönder',
+    settingsLanguage: 'Dil',
+    settingsClose: 'KAPAT',
+
+    // Review prompt
+    reviewPromptTitle: 'YazYaz\'ı seviyor musun?',
+    reviewPromptMessage: 'Hızlı bir değerlendirme daha fazla oyuncunun oyunu keşfetmesine yardımcı olur.',
+    reviewPromptRate: 'DEĞERLENDİR',
+    reviewPromptLater: 'Şimdi değil',
+
+    // Onboarding
+    onboardingAriaLabel: 'Eğitim turu',
+    onboardingNext: 'İLERİ',
+    onboardingDone: 'ANLADIM',
+    onboardingSkip: 'Atla',
+    onboardingStep1Title: 'İLK OYUNUNU BAŞLAT',
+    onboardingStep1Body: 'OYNA\'ya dokun ve solo oyuna başla. Süre dolmadan kelime tahtasını temizle.',
+    onboardingStep2Title: 'ADINI BELİRLE',
+    onboardingStep2Body: 'Buraya dokun, bir ad belirle ve skor tablosuna gir.',
+    onboardingStep3Title: 'BU KELİMEYİ YAZ',
+    onboardingStep3Body: 'Hedef kelimeyi görüyor musun? Izgarada tüm harflerini sırayla bul ve dokun.',
+    onboardingStep4Title: 'HARFLERİ SIRASYLA DOKUN',
+    onboardingStep4Body: 'Kelimeyi oluşturmak için her harfe dokun. Doğru yapınca puan kazanırsın — hızlı olursan daha fazla.',
+    onboardingStep5Title: 'SAATE KARŞI YARIŞ',
+    onboardingStep5Body: 'Kelime saati yukarı sayar — hızlı bitirirsen hız bonusu kazanırsın. Her saniye önemli!',
+    onboardingStep6Title: 'TAKILDIM? ATLA',
+    onboardingStep6Body: 'Sonraki kelimeye geçmek için ATLA\'ya dokun. Küçük bir ceza uygulanır, dikkatli kullan.',
   },
 };

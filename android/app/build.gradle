@@ -34,8 +34,8 @@ android {
         applicationId "com.yumogames.yazyaz"
         minSdkVersion 21
         targetSdkVersion 36
-        versionCode 4
-        versionName "1.0.3"
+        versionCode 5
+        versionName "1.0.4"
 
         // Names surfaced to the launcher / app label.
         resValue "string", "appName", appConfig.name
